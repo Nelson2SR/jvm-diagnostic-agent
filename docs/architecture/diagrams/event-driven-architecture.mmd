@@ -1,0 +1,41 @@
+%% Event-Driven Architecture — top-level event flow
+
+flowchart TD
+    classDef ev fill:#e8f0fe,stroke:#1a73e8,color:#0b3a8d
+    classDef cmp fill:#fef7e0,stroke:#f9ab00,color:#5f3700
+    classDef st fill:#eceff1,stroke:#546e7a,color:#263238
+
+    E1{{event:<br/>AlertFired}}:::ev
+    E2{{event:<br/>InvestigationStarted}}:::ev
+    E3{{event:<br/>SkillCompleted}}:::ev
+    E4{{event:<br/>FindingPersisted}}:::ev
+    E5{{event:<br/>HypothesisGenerated}}:::ev
+    E6{{event:<br/>ReportRendered}}:::ev
+    E7{{event:<br/>ReportDelivered}}:::ev
+    E8{{event:<br/>ApprovalRequested}}:::ev
+    E9{{event:<br/>ApprovalGranted}}:::ev
+
+    GW[API Gateway]:::cmp
+    ORCH[Orchestrator]:::cmp
+    AR[Agent Runtime]:::cmp
+    SK[Skills]:::cmp
+    FS[Findings Store]:::cmp
+    RR[Report Renderer]:::cmp
+    SL[Slack MCP]:::cmp
+    AU[(Audit Log)]:::st
+    OUTB[(Outbox → OpenSearch)]:::st
+
+    E1 --> GW --> E2 --> ORCH
+    ORCH --> AR --> SK --> E3
+    SK --> FS --> E4 --> OUTB
+    AR --> E5
+    ORCH --> RR --> E6
+    RR --> SL --> E7
+    AR -.optional.-> E8 --> SL --> E9 --> ORCH
+
+    E1 --> AU
+    E2 --> AU
+    E5 --> AU
+    E7 --> AU
+    E8 --> AU
+    E9 --> AU

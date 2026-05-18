@@ -1,0 +1,125 @@
+<mxfile host="app.diagrams.net" agent="JDPP-architecture" version="24.0.0">
+  <diagram id="k8s-topology" name="K8s Deployment Topology">
+    <mxGraphModel dx="1600" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="cluster" value="Kubernetes Cluster — home region" style="rounded=1;dashed=1;fillColor=none;strokeColor=#37474F;fontColor=#37474F;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="1560" height="900" as="geometry" />
+        </mxCell>
+
+        <!-- ns: jdpp-system -->
+        <mxCell id="ns1" value="ns: jdpp-system" style="swimlane;horizontal=1;startSize=24;fillColor=#FEF7E0;strokeColor=#F9AB00;fontColor=#5F3700;align=center;" vertex="1" parent="1">
+          <mxGeometry x="80" y="100" width="1480" height="240" as="geometry" />
+        </mxCell>
+        <mxCell id="ns1-gw" value="api-gateway" style="rounded=1;fillColor=#FFFFFF;strokeColor=#F9AB00;" vertex="1" parent="ns1">
+          <mxGeometry x="20" y="40" width="180" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="ns1-or" value="orchestrator + temporal" style="rounded=1;fillColor=#FFFFFF;strokeColor=#F9AB00;" vertex="1" parent="ns1">
+          <mxGeometry x="220" y="40" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="ns1-ar" value="agent-runtime" style="rounded=1;fillColor=#FFFFFF;strokeColor=#F9AB00;" vertex="1" parent="ns1">
+          <mxGeometry x="460" y="40" width="180" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="ns1-lg" value="llm-gateway" style="rounded=1;fillColor=#FFFFFF;strokeColor=#F9AB00;" vertex="1" parent="ns1">
+          <mxGeometry x="660" y="40" width="180" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="ns1-fs" value="findings-store-svc" style="rounded=1;fillColor=#FFFFFF;strokeColor=#F9AB00;" vertex="1" parent="ns1">
+          <mxGeometry x="860" y="40" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="ns1-rr" value="report-renderer" style="rounded=1;fillColor=#FFFFFF;strokeColor=#F9AB00;" vertex="1" parent="ns1">
+          <mxGeometry x="1080" y="40" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="ns1-ui" value="webui" style="rounded=1;fillColor=#FFFFFF;strokeColor=#F9AB00;" vertex="1" parent="ns1">
+          <mxGeometry x="1300" y="40" width="160" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="ns1-pg" value="postgres" style="shape=cylinder3;fillColor=#FFFFFF;strokeColor=#546E7A;" vertex="1" parent="ns1">
+          <mxGeometry x="20" y="120" width="220" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ns1-os" value="opensearch" style="shape=cylinder3;fillColor=#FFFFFF;strokeColor=#546E7A;" vertex="1" parent="ns1">
+          <mxGeometry x="260" y="120" width="220" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- ns: jdpp-workers -->
+        <mxCell id="ns2" value="ns: jdpp-workers" style="swimlane;horizontal=1;startSize=24;fillColor=#E6F4EA;strokeColor=#34A853;fontColor=#0D502A;align=center;" vertex="1" parent="1">
+          <mxGeometry x="80" y="380" width="700" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="ns2-cl" value="cpu-light pool&#10;(thread / gc-log / flamegraph)" style="rounded=1;fillColor=#FFFFFF;strokeColor=#34A853;whiteSpace=wrap;" vertex="1" parent="ns2">
+          <mxGeometry x="20" y="40" width="200" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="ns2-hd" value="memory-heavy pool&#10;(heap-dump)&#10;64-128 GB pods" style="rounded=1;fillColor=#FFF8E1;strokeColor=#34A853;whiteSpace=wrap;" vertex="1" parent="ns2">
+          <mxGeometry x="240" y="40" width="220" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="ns2-jfr" value="jfr pool" style="rounded=1;fillColor=#FFFFFF;strokeColor=#34A853;" vertex="1" parent="ns2">
+          <mxGeometry x="480" y="40" width="200" height="120" as="geometry" />
+        </mxCell>
+
+        <!-- ns: jdpp-mcp -->
+        <mxCell id="ns3" value="ns: jdpp-mcp" style="swimlane;horizontal=1;startSize=24;fillColor=#F3E8FD;strokeColor=#9334E6;fontColor=#3C0B67;align=center;" vertex="1" parent="1">
+          <mxGeometry x="820" y="380" width="740" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="ns3-s3" value="mcp-s3" style="rounded=1;fillColor=#FFFFFF;strokeColor=#9334E6;" vertex="1" parent="ns3">
+          <mxGeometry x="20" y="40" width="160" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="ns3-k8s" value="mcp-k8s" style="rounded=1;fillColor=#FFFFFF;strokeColor=#9334E6;" vertex="1" parent="ns3">
+          <mxGeometry x="200" y="40" width="160" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="ns3-pr" value="mcp-prometheus" style="rounded=1;fillColor=#FFFFFF;strokeColor=#9334E6;" vertex="1" parent="ns3">
+          <mxGeometry x="380" y="40" width="160" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="ns3-gf" value="mcp-grafana" style="rounded=1;fillColor=#FFFFFF;strokeColor=#9334E6;" vertex="1" parent="ns3">
+          <mxGeometry x="560" y="40" width="160" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="ns3-sl" value="mcp-slack" style="rounded=1;fillColor=#FFFFFF;strokeColor=#9334E6;" vertex="1" parent="ns3">
+          <mxGeometry x="20" y="110" width="160" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="ns3-ji" value="mcp-jira" style="rounded=1;fillColor=#FFFFFF;strokeColor=#9334E6;" vertex="1" parent="ns3">
+          <mxGeometry x="200" y="110" width="160" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="ns3-pf" value="mcp-profiler&#10;(mutates_production)" style="rounded=1;fillColor=#FFF8E1;strokeColor=#9334E6;whiteSpace=wrap;" vertex="1" parent="ns3">
+          <mxGeometry x="380" y="110" width="340" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Node pools -->
+        <mxCell id="np" value="Node Pools" style="swimlane;horizontal=1;startSize=24;fillColor=#ECEFF1;strokeColor=#546E7A;fontColor=#263238;align=center;" vertex="1" parent="1">
+          <mxGeometry x="80" y="620" width="1480" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="np-1" value="default&#10;8 vCPU / 32 GB&#10;hosts control plane + cpu-light + jfr" style="rounded=1;fillColor=#FFFFFF;strokeColor=#546E7A;whiteSpace=wrap;" vertex="1" parent="np">
+          <mxGeometry x="20" y="40" width="460" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="np-2" value="memory-heavy&#10;16-32 vCPU / 128-256 GB&#10;taint: jdpp/pool=memory-heavy:NoSchedule" style="rounded=1;fillColor=#FFF8E1;strokeColor=#546E7A;whiteSpace=wrap;" vertex="1" parent="np">
+          <mxGeometry x="500" y="40" width="460" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="np-3" value="mcp-egress&#10;NAT-allowlisted egress&#10;hosts mcp-* tools that call SaaS" style="rounded=1;fillColor=#FFFFFF;strokeColor=#546E7A;whiteSpace=wrap;" vertex="1" parent="np">
+          <mxGeometry x="980" y="40" width="460" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- External -->
+        <mxCell id="ext" value="External: customer S3, K8s API, Prometheus, Slack, Jira, LLM provider" style="rounded=1;fillColor=#FCE8E6;strokeColor=#D93025;fontColor=#7A1311;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="80" y="820" width="1480" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Edges -->
+        <mxCell style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;" edge="1" parent="1" source="ns1" target="np-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;" edge="1" parent="1" source="ns2-cl" target="np-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;" edge="1" parent="1" source="ns2-jfr" target="np-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;" edge="1" parent="1" source="ns2-hd" target="np-2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;" edge="1" parent="1" source="ns3" target="np-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" edge="1" parent="1" source="np-3" target="ext">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,79 @@
+%% High-Level Architecture — JDPP
+%% Layered overview: triggers → control plane → (agent + skills + mcp) → storage
+
+flowchart TB
+    classDef trigger fill:#e8f0fe,stroke:#1a73e8,color:#0b3a8d
+    classDef control fill:#fef7e0,stroke:#f9ab00,color:#5f3700
+    classDef agent   fill:#fce8e6,stroke:#d93025,color:#7a1311
+    classDef skill   fill:#e6f4ea,stroke:#34a853,color:#0d502a
+    classDef mcp     fill:#f3e8fd,stroke:#9334e6,color:#3c0b67
+    classDef store   fill:#eceff1,stroke:#546e7a,color:#263238
+
+    subgraph T[Triggers]
+        AM[Alertmanager / Grafana Alerts]
+        CLI[CLI / API Investigation]
+        SCH[Scheduled Health Analysis]
+        INC[Incident Webhooks<br/>PagerDuty / Opsgenie]
+    end
+
+    GW[API Gateway<br/>Envoy + OIDC + RBAC]
+    ORCH[Orchestrator<br/>Temporal Workflows]
+
+    subgraph CP[Control Plane]
+        AR[Agent Runtime<br/>LLM-driven planning + synthesis]
+        LLM[LLM Gateway<br/>multi-provider, budget enforced]
+        RR[Report Renderer<br/>MD / HTML / PDF]
+        FS[Findings Store Svc]
+    end
+
+    subgraph SK[Skills — Deterministic Analyzers]
+        TD[thread-dump]
+        HD[heap-dump<br/>memory-heavy pool]
+        JFR[jfr]
+        GC[gc-log]
+        FG[flamegraph]
+    end
+
+    subgraph MC[MCP Tools]
+        S3T[s3]
+        K8ST[kubernetes]
+        PRT[prometheus]
+        GFT[grafana]
+        SLT[slack]
+        JIT[jira]
+        PFT[profiler<br/>mutates_production]
+    end
+
+    subgraph ST[Storage]
+        PG[(PostgreSQL<br/>findings + audit)]
+        OS[(OpenSearch<br/>findings index)]
+        S3[(S3<br/>artifacts + reports)]
+    end
+
+    AM --> GW
+    CLI --> GW
+    SCH --> GW
+    INC --> GW
+    GW --> ORCH
+
+    ORCH <--> AR
+    AR <--> LLM
+    ORCH --> RR
+    RR --> S3
+    ORCH --> FS
+    FS --> PG
+    FS --> OS
+
+    ORCH -->|Skill activities| SK
+    SK -->|Findings stream| FS
+    SK -->|reads| S3
+
+    AR -->|tool calls| MC
+    ORCH -->|tool calls| MC
+
+    class AM,CLI,SCH,INC trigger
+    class GW,ORCH,FS,RR control
+    class AR,LLM agent
+    class TD,HD,JFR,GC,FG skill
+    class S3T,K8ST,PRT,GFT,SLT,JIT,PFT mcp
+    class PG,OS,S3 store

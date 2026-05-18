@@ -1,0 +1,32 @@
+%% MCP Integration Flow — authorization, audit, and approval
+
+sequenceDiagram
+    autonumber
+    participant AR as Agent Runtime
+    participant TR as Tool Registry
+    participant AUTH as Authz Service
+    participant APPR as Approval Service
+    participant SL as Slack (MCP tool)
+    participant T as Target MCP Tool<br/>(e.g., profiler.trigger)
+    participant AU as Audit Log
+    participant UP as Upstream system
+
+    AR->>TR: list available tools (tenant-scoped)
+    TR-->>AR: tool list + schemas
+    AR->>AUTH: pre-check (principal, tool, tenant)
+    AUTH-->>AR: allow / require-approval / deny
+
+    alt mutates_production = true
+        AR->>APPR: propose action (params)
+        APPR->>SL: post approval card to approver group
+        SL-->>APPR: approver clicked approve
+        APPR-->>AR: approval_token (one-time, scoped)
+        AR->>T: call with params + approval_token
+    else read-only or non-mutating
+        AR->>T: call with params
+    end
+
+    T->>AU: write audit record (principal, params hash, token, outcome)
+    T->>UP: invoke upstream system
+    UP-->>T: response
+    T-->>AR: structured result

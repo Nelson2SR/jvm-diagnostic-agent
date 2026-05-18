@@ -1,0 +1,26 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Build / deps
+node_modules/
+dist/
+build/
+target/
+.gradle/
+.mvn/
+bazel-*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.env
+
+# Logs / tmp
+*.log
+tmp/
+.tmp/

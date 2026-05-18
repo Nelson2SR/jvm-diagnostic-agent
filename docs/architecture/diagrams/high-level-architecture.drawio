@@ -1,0 +1,131 @@
+<mxfile host="app.diagrams.net" agent="JDPP-architecture" version="24.0.0">
+  <diagram id="hl-arch" name="High-Level Architecture">
+    <mxGraphModel dx="1600" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Triggers swimlane -->
+        <mxCell id="t-lane" value="Triggers" style="swimlane;horizontal=1;startSize=24;fillColor=#E8F0FE;strokeColor=#1A73E8;fontColor=#0B3A8D;align=center;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="1560" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="t-am" value="Alertmanager / Grafana Alerts" style="rounded=1;fillColor=#FFFFFF;strokeColor=#1A73E8;" vertex="1" parent="t-lane">
+          <mxGeometry x="40" y="48" width="280" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="t-cli" value="CLI / API Investigation" style="rounded=1;fillColor=#FFFFFF;strokeColor=#1A73E8;" vertex="1" parent="t-lane">
+          <mxGeometry x="360" y="48" width="280" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="t-sch" value="Scheduled Health Analysis" style="rounded=1;fillColor=#FFFFFF;strokeColor=#1A73E8;" vertex="1" parent="t-lane">
+          <mxGeometry x="680" y="48" width="280" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="t-inc" value="Incident Webhooks (PagerDuty / Opsgenie)" style="rounded=1;fillColor=#FFFFFF;strokeColor=#1A73E8;" vertex="1" parent="t-lane">
+          <mxGeometry x="1000" y="48" width="320" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- API Gateway -->
+        <mxCell id="gw" value="API Gateway&#10;(Envoy + OIDC + RBAC)" style="rounded=1;fillColor=#FEF7E0;strokeColor=#F9AB00;fontColor=#5F3700;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="640" y="200" width="360" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Orchestrator -->
+        <mxCell id="orch" value="Orchestrator&#10;(Temporal workflows)" style="rounded=1;fillColor=#FEF7E0;strokeColor=#F9AB00;fontColor=#5F3700;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="640" y="300" width="360" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Agent + LLM -->
+        <mxCell id="ar" value="Agent Runtime&#10;(planning + synthesis)" style="rounded=1;fillColor=#FCE8E6;strokeColor=#D93025;fontColor=#7A1311;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="80" y="400" width="300" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="llm" value="LLM Gateway&#10;(multi-provider, budgeted)" style="rounded=1;fillColor=#FCE8E6;strokeColor=#D93025;fontColor=#7A1311;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="80" y="480" width="300" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Skills -->
+        <mxCell id="sk-lane" value="Skills — Deterministic Analyzers" style="swimlane;horizontal=1;startSize=24;fillColor=#E6F4EA;strokeColor=#34A853;fontColor=#0D502A;align=center;" vertex="1" parent="1">
+          <mxGeometry x="440" y="400" width="760" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="sk-td" value="thread-dump" style="rounded=1;fillColor=#FFFFFF;strokeColor=#34A853;" vertex="1" parent="sk-lane">
+          <mxGeometry x="20" y="40" width="130" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="sk-hd" value="heap-dump&#10;(memory-heavy)" style="rounded=1;fillColor=#FFFFFF;strokeColor=#34A853;whiteSpace=wrap;" vertex="1" parent="sk-lane">
+          <mxGeometry x="170" y="40" width="150" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="sk-jfr" value="jfr" style="rounded=1;fillColor=#FFFFFF;strokeColor=#34A853;" vertex="1" parent="sk-lane">
+          <mxGeometry x="340" y="40" width="100" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="sk-gc" value="gc-log" style="rounded=1;fillColor=#FFFFFF;strokeColor=#34A853;" vertex="1" parent="sk-lane">
+          <mxGeometry x="460" y="40" width="100" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="sk-fg" value="flamegraph" style="rounded=1;fillColor=#FFFFFF;strokeColor=#34A853;" vertex="1" parent="sk-lane">
+          <mxGeometry x="580" y="40" width="140" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- MCP tools -->
+        <mxCell id="mc-lane" value="MCP Tools" style="swimlane;horizontal=1;startSize=24;fillColor=#F3E8FD;strokeColor=#9334E6;fontColor=#3C0B67;align=center;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="400" width="360" height="380" as="geometry" />
+        </mxCell>
+        <mxCell id="mc-s3" value="s3" style="rounded=1;fillColor=#FFFFFF;strokeColor=#9334E6;" vertex="1" parent="mc-lane">
+          <mxGeometry x="20" y="40" width="320" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="mc-k8s" value="kubernetes" style="rounded=1;fillColor=#FFFFFF;strokeColor=#9334E6;" vertex="1" parent="mc-lane">
+          <mxGeometry x="20" y="86" width="320" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="mc-pr" value="prometheus" style="rounded=1;fillColor=#FFFFFF;strokeColor=#9334E6;" vertex="1" parent="mc-lane">
+          <mxGeometry x="20" y="132" width="320" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="mc-gf" value="grafana" style="rounded=1;fillColor=#FFFFFF;strokeColor=#9334E6;" vertex="1" parent="mc-lane">
+          <mxGeometry x="20" y="178" width="320" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="mc-sl" value="slack" style="rounded=1;fillColor=#FFFFFF;strokeColor=#9334E6;" vertex="1" parent="mc-lane">
+          <mxGeometry x="20" y="224" width="320" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="mc-ji" value="jira" style="rounded=1;fillColor=#FFFFFF;strokeColor=#9334E6;" vertex="1" parent="mc-lane">
+          <mxGeometry x="20" y="270" width="320" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="mc-pf" value="profiler (mutates_production)" style="rounded=1;fillColor=#FFF8E1;strokeColor=#9334E6;" vertex="1" parent="mc-lane">
+          <mxGeometry x="20" y="316" width="320" height="36" as="geometry" />
+        </mxCell>
+
+        <!-- Storage -->
+        <mxCell id="st-lane" value="Storage" style="swimlane;horizontal=1;startSize=24;fillColor=#ECEFF1;strokeColor=#546E7A;fontColor=#263238;align=center;" vertex="1" parent="1">
+          <mxGeometry x="40" y="620" width="1160" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="st-pg" value="PostgreSQL — findings + audit" style="shape=cylinder3;fillColor=#FFFFFF;strokeColor=#546E7A;" vertex="1" parent="st-lane">
+          <mxGeometry x="40" y="40" width="320" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="st-os" value="OpenSearch — findings index" style="shape=cylinder3;fillColor=#FFFFFF;strokeColor=#546E7A;" vertex="1" parent="st-lane">
+          <mxGeometry x="400" y="40" width="320" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="st-s3" value="S3 — artifacts + reports" style="shape=cylinder3;fillColor=#FFFFFF;strokeColor=#546E7A;" vertex="1" parent="st-lane">
+          <mxGeometry x="760" y="40" width="320" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Edges -->
+        <mxCell style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" edge="1" parent="1" source="t-lane" target="gw">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" edge="1" parent="1" source="gw" target="orch">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" edge="1" parent="1" source="orch" target="ar">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" edge="1" parent="1" source="orch" target="sk-lane">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" edge="1" parent="1" source="ar" target="llm">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" edge="1" parent="1" source="ar" target="mc-lane">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" edge="1" parent="1" source="sk-lane" target="st-lane">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" edge="1" parent="1" source="mc-lane" target="st-lane">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,23 @@
+%% Skill Execution Pipeline
+%% A Skill is a Temporal worker exposing gRPC. Execute streams Findings.
+
+sequenceDiagram
+    autonumber
+    participant ORCH as Orchestrator
+    participant Q as Temporal Task Queue
+    participant W as Skill Worker (pool)
+    participant S3 as S3 (artifact store)
+    participant FS as Findings Store Svc
+
+    ORCH->>Q: enqueue Skill activity<br/>(artifact_ref, tenant, config, skill_version)
+    W->>Q: poll for activity
+    Q-->>W: deliver activity
+    W->>S3: stream-read artifact (range reads)
+    S3-->>W: artifact bytes (streamed)
+    Note over W: parse + analyze<br/>deterministic, version-pinned
+    loop streaming Findings
+        W->>FS: upsert Finding (idempotent by finding_id)
+        W-->>ORCH: heartbeat (progress + resume offset)
+    end
+    W->>ORCH: complete activity (finding_ids[])
+    ORCH->>FS: read collected Findings for agent step

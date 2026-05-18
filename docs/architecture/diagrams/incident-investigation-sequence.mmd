@@ -1,0 +1,48 @@
+%% Incident Investigation — end-to-end sequence
+%% From Alertmanager firing to delivered Slack report
+
+sequenceDiagram
+    autonumber
+    actor SRE as On-Call SRE
+    participant AM as Alertmanager
+    participant GW as API Gateway
+    participant ORCH as Orchestrator (Temporal)
+    participant AR as Agent Runtime
+    participant S3MCP as MCP: s3
+    participant SK as Skill Workers
+    participant FS as Findings Store
+    participant PMCP as MCP: prometheus
+    participant SLMCP as MCP: slack
+    participant RR as Report Renderer
+
+    AM->>GW: POST /v1/webhooks/alertmanager<br/>(alertname=JVMHighGcTime, labels)
+    GW->>ORCH: start workflow (tenant, trigger)
+    ORCH->>AR: AgentPlan(trigger)
+    AR->>S3MCP: s3.list (artifact prefix)
+    S3MCP-->>AR: artifact list
+    AR-->>ORCH: plan(skills=[gc-log, jfr, thread-dump])
+
+    par parallel Skill dispatch
+        ORCH->>SK: gc-log Execute
+        ORCH->>SK: jfr Execute
+        ORCH->>SK: thread-dump Execute
+    end
+
+    SK-->>FS: stream Findings
+    SK-->>ORCH: complete
+
+    ORCH->>AR: AgentSynthesize(findings)
+    AR->>PMCP: prometheus.query_range (alert window)
+    PMCP-->>AR: timeseries
+    AR-->>ORCH: Report(hypotheses, recs, narrative)
+
+    ORCH->>RR: render Markdown + HTML
+    RR-->>ORCH: rendered URLs
+    ORCH->>SLMCP: slack.post (executive summary + link)
+    SLMCP-->>SRE: posts in incident channel
+    SRE-->>SLMCP: thread reply: "show top blocked threads"
+    SLMCP-->>ORCH: follow-up signal
+    ORCH->>AR: follow-up question + findings context
+    AR-->>ORCH: grounded answer
+    ORCH->>SLMCP: slack.thread_reply
+    SLMCP-->>SRE: answer with linked Findings

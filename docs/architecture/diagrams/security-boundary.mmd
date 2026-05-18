@@ -1,0 +1,78 @@
+%% Security Boundary Diagram — trust zones, authn/authz, egress controls
+
+flowchart TB
+    classDef public fill:#fce8e6,stroke:#d93025,color:#7a1311
+    classDef edge fill:#fff8e1,stroke:#f9a825,color:#5d4037
+    classDef trusted fill:#e6f4ea,stroke:#34a853,color:#0d502a
+    classDef data fill:#eceff1,stroke:#546e7a,color:#263238
+
+    subgraph PUB[Untrusted Zone — public + customer-controlled]
+        HUMAN[Human users<br/>OIDC]
+        ALERT[Alertmanager / Grafana]
+        S3[(Customer S3 buckets)]
+        IDP[Customer IdP<br/>OIDC]
+        LLMP[External LLM provider]
+        SLACK[Slack workspace]
+        JIRA[Jira]
+        K8SAPI[Customer K8s API]
+        PROM[Customer Prometheus]
+    end
+
+    subgraph DMZ[Edge — JDPP ingress]
+        GW[api-gateway<br/>TLS, OIDC, RBAC]:::edge
+    end
+
+    subgraph CORE[Trusted Zone — JDPP control plane + workers]
+        ORCH[orchestrator]:::trusted
+        AR[agent-runtime]:::trusted
+        LG[llm-gateway<br/>per-tenant budget + allowlist]:::trusted
+        FS[findings-store-svc]:::trusted
+        RR[report-renderer]:::trusted
+        WP[Skill worker pools<br/>no internet egress<br/>except S3 VPC endpoint]:::trusted
+        PG[(postgres + audit log)]:::data
+        OS[(opensearch)]:::data
+    end
+
+    subgraph TOOLS[Trusted Zone — MCP egress proxies]
+        MCS3[mcp-s3]:::trusted
+        MCK8S[mcp-k8s]:::trusted
+        MCPROM[mcp-prometheus]:::trusted
+        MCSL[mcp-slack]:::trusted
+        MCJI[mcp-jira]:::trusted
+        MCPF[mcp-profiler<br/>mutates_production]:::trusted
+    end
+
+    HUMAN -- OIDC --> IDP
+    HUMAN -- ID token --> GW
+    ALERT -- HMAC-signed webhook --> GW
+    GW -- mTLS + tenant scope --> ORCH
+    ORCH -- mTLS --> AR
+    AR -- mTLS --> LG
+    LG -- TLS + allowlist --> LLMP
+    ORCH -- mTLS --> FS
+    FS --- PG
+    FS --- OS
+    ORCH -- mTLS --> WP
+    WP -- VPC endpoint --> S3
+    AR -- mTLS --> MCS3
+    AR -- mTLS --> MCK8S
+    AR -- mTLS --> MCPROM
+    AR -- mTLS --> MCSL
+    AR -- mTLS --> MCJI
+    AR -- mTLS + approval_token --> MCPF
+    MCS3 --> S3
+    MCK8S --> K8SAPI
+    MCPROM --> PROM
+    MCSL --> SLACK
+    MCJI --> JIRA
+    MCPF --> K8SAPI
+
+    classDef invariant fill:#fff,stroke:#37474f,stroke-dasharray:4 3,color:#37474f
+    INV1[Invariant: raw artifact bytes never leave WP→S3 boundary]:::invariant
+    INV2[Invariant: LLM context contains Findings, not artifact bytes]:::invariant
+    INV3[Invariant: mutates_production tools require approval_token]:::invariant
+    WP -.-> INV1
+    AR -.-> INV2
+    MCPF -.-> INV3
+
+    class HUMAN,ALERT,S3,IDP,LLMP,SLACK,JIRA,K8SAPI,PROM public

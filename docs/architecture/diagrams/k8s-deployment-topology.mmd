@@ -1,0 +1,59 @@
+%% Kubernetes Deployment Topology
+%% Namespaces, node pools, and service interactions
+
+flowchart LR
+    classDef ns fill:#fff,stroke:#37474f,stroke-dasharray:4 3,color:#37474f
+    classDef cp fill:#fef7e0,stroke:#f9ab00,color:#5f3700
+    classDef wk fill:#e6f4ea,stroke:#34a853,color:#0d502a
+    classDef mc fill:#f3e8fd,stroke:#9334e6,color:#3c0b67
+    classDef np fill:#eceff1,stroke:#546e7a,color:#263238
+
+    subgraph CLUSTER[Kubernetes Cluster — home region]
+        direction TB
+
+        subgraph NS1[ns: jdpp-system]:::ns
+            GW[api-gateway]:::cp
+            OR[orchestrator + temporal]:::cp
+            AR[agent-runtime]:::cp
+            LG[llm-gateway]:::cp
+            FS[findings-store-svc]:::cp
+            RR[report-renderer]:::cp
+            UI[webui]:::cp
+            PG[(postgres)]:::cp
+            OS[(opensearch)]:::cp
+        end
+
+        subgraph NS2[ns: jdpp-workers]:::ns
+            CL[cpu-light pool<br/>thread / gc-log / flamegraph]:::wk
+            HD[memory-heavy pool<br/>heap-dump]:::wk
+            JF[jfr pool]:::wk
+        end
+
+        subgraph NS3[ns: jdpp-mcp]:::ns
+            S3T[mcp-s3]:::mc
+            K8ST[mcp-k8s]:::mc
+            PRT[mcp-prom]:::mc
+            GFT[mcp-grafana]:::mc
+            SLT[mcp-slack]:::mc
+            JIT[mcp-jira]:::mc
+            PFT[mcp-profiler]:::mc
+        end
+
+        subgraph NODE[Node Pools]
+            direction LR
+            NP1[default<br/>8 vCPU / 32 GB]:::np
+            NP2[memory-heavy<br/>16 vCPU / 128 GB<br/>taint: jdpp/pool=memory-heavy]:::np
+            NP3[mcp-egress<br/>NAT-allowlisted egress]:::np
+        end
+
+        NS1 -. scheduled on .- NP1
+        CL -. scheduled on .- NP1
+        JF -. scheduled on .- NP1
+        HD -. tolerates taint .- NP2
+        NS3 -. scheduled on .- NP3
+    end
+
+    EXT[(External: S3, K8s API,<br/>Prometheus, Slack, Jira, LLM)]
+    NS3 --> EXT
+    LG --> EXT
+    NS2 --> EXT

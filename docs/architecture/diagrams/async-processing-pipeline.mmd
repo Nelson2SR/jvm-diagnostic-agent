@@ -1,0 +1,37 @@
+%% Async Processing Pipeline — fan-out across worker pools
+
+flowchart LR
+    classDef q fill:#fef7e0,stroke:#f9ab00,color:#5f3700
+    classDef w fill:#e6f4ea,stroke:#34a853,color:#0d502a
+    classDef s fill:#eceff1,stroke:#546e7a,color:#263238
+
+    ORCH[Orchestrator] --> Q1[Task Queue:<br/>skill-cpu-light]:::q
+    ORCH --> Q2[Task Queue:<br/>skill-memory-heavy]:::q
+    ORCH --> Q3[Task Queue:<br/>skill-jfr]:::q
+
+    Q1 --> W1A[worker]:::w
+    Q1 --> W1B[worker]:::w
+    Q1 --> W1C[worker]:::w
+    Q2 --> W2A[worker<br/>64-128 GB pod]:::w
+    Q2 --> W2B[worker<br/>64-128 GB pod]:::w
+    Q3 --> W3A[worker]:::w
+    Q3 --> W3B[worker]:::w
+
+    W1A --> FS[(Findings Store)]:::s
+    W1B --> FS
+    W1C --> FS
+    W2A --> FS
+    W2B --> FS
+    W3A --> FS
+    W3B --> FS
+
+    FS --> ORCH
+
+    subgraph HPA[Autoscaling signals]
+        H1[KEDA: queue depth Q1]
+        H2[KEDA: queue depth Q2<br/>+ memory headroom]
+        H3[KEDA: queue depth Q3]
+    end
+    H1 -.-> W1A
+    H2 -.-> W2A
+    H3 -.-> W3A

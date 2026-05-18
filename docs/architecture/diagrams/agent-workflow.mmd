@@ -1,0 +1,36 @@
+%% Agent Workflow — plan, dispatch, synthesize
+%% Findings-only invariant: the agent reasons over Findings, never raw artifact bytes.
+
+flowchart TD
+    A([Trigger received]) --> B[Agent: Plan step<br/>read trigger metadata + s3.list]
+    B --> C{Plan valid?}
+    C -- no --> B
+    C -- yes --> D[Orchestrator dispatches Skills<br/>in parallel where independent]
+
+    D --> E1[thread-dump skill]
+    D --> E2[heap-dump skill]
+    D --> E3[jfr skill]
+    D --> E4[gc-log skill]
+    D --> E5[flamegraph skill]
+
+    E1 --> F[Findings Store]
+    E2 --> F
+    E3 --> F
+    E4 --> F
+    E5 --> F
+
+    F --> G[Agent: Synthesize step<br/>context = Findings + MCP tool results]
+    G --> H{Need more evidence?}
+    H -- yes, replan --> D
+    H -- no --> I[Agent: rank hypotheses<br/>each cites Finding IDs]
+    I --> J[Structured Report object]
+    J --> K[Report Renderer<br/>MD / HTML / PDF]
+    K --> L[Delivery: Slack / Jira / UI]
+    L --> M([Audit finalize])
+
+    %% Constraint annotations
+    classDef constraint fill:#fff8e1,stroke:#f9a825,color:#5d4037
+    N[Constraint: agent prompt context has<br/>NO raw artifact bytes, ever]:::constraint
+    O[Constraint: hypotheses must cite ≥1 Finding;<br/>renderer rejects otherwise]:::constraint
+    G -.-> N
+    I -.-> O

@@ -1,0 +1,51 @@
+%% Multi-Cluster Architecture (Phase 3+)
+%% One control plane brokers work across multiple regional clusters.
+
+flowchart TB
+    classDef cp fill:#fef7e0,stroke:#f9ab00,color:#5f3700
+    classDef cl fill:#e6f4ea,stroke:#34a853,color:#0d502a
+    classDef ds fill:#fce8e6,stroke:#d93025,color:#7a1311
+    classDef sh fill:#eceff1,stroke:#546e7a,color:#263238
+
+    subgraph H[Home Region — us-east-2]
+        CP[Control Plane<br/>api-gateway · orchestrator<br/>agent-runtime · findings-store<br/>report-renderer · web-ui]:::cp
+        PG[(Postgres primary<br/>findings + audit)]:::sh
+        OS[(OpenSearch)]:::sh
+        TQH[Task Queues<br/>workflow + skill-* per region]:::sh
+    end
+
+    subgraph R1[Region us-east-2 — workers]
+        WP1A[cpu-light pool]:::cl
+        WP1B[memory-heavy pool]:::cl
+        WP1C[jfr pool]:::cl
+        MC1[MCP tools<br/>region-local]:::cl
+    end
+
+    subgraph R2[Region us-west-2 — workers]
+        WP2A[cpu-light pool]:::cl
+        WP2B[memory-heavy pool]:::cl
+        WP2C[jfr pool]:::cl
+        MC2[MCP tools<br/>region-local]:::cl
+    end
+
+    subgraph R3[Region eu-central-1 — workers]
+        WP3A[cpu-light pool]:::cl
+        WP3B[memory-heavy pool]:::cl
+        MC3[MCP tools<br/>region-local]:::cl
+    end
+
+    DR[(DR Standby Control Plane<br/>us-west-2)]:::ds
+
+    CP --> TQH
+    TQH -- region-pinned routing --> R1
+    TQH -- region-pinned routing --> R2
+    TQH -- region-pinned routing --> R3
+
+    CP --- PG
+    CP --- OS
+    PG -. async replication .-> DR
+    OS -. async replication .-> DR
+
+    classDef tenant fill:#fff8e1,stroke:#f9a825,color:#5d4037
+    T1[Tenant pinned to eu-central-1<br/>data residency policy]:::tenant
+    T1 -. enforced by orchestrator .- R3
