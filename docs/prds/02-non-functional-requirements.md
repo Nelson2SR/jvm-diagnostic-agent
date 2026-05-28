@@ -101,3 +101,23 @@ This document captures performance, scalability, reliability, security, complian
 **NFR-10.3 Chaos readiness.** Quarterly chaos drills against control plane, queue backbone, and worker pools.
 
 **NFR-10.4 Runbooks.** Each control-plane component ships with a runbook covering top failure modes and recovery steps (see `docs/architecture/09-failure-modes-anti-patterns.md`).
+
+## 11. PROF-05 Profiling Safety Guardrails
+
+Quantitative guardrails enforced by the PROF-05 workflow (W-PROF-05) before any profiling capture is authorized. These NFRs are normative for [PROF-05](01-functional-requirements.md#6-prof-05--profiling-safety-guardrails) and back-stop the deny/warn/allow decision tree.
+
+![PROF-05 guardrail decision tree](../architecture/diagrams/prof05-guardrail.mmd)
+
+**NFR-G-01 Max profile duration per capture kind.** Per-kind ceilings: thread dump 5 s; jstack-loop 30 s; JFR 30 s default / 60 s ceiling; async-profiler 30 s; heap dump bounded by the 32 GB MVP heap-size cap. JDPP rejects requests exceeding these durations with `DENY: duration_exceeded`. Cross-link: [W-PROF-05](../architecture/11-prof-workflows.md#9-w-prof-05--guardrail-enforcement-cross-cutting-stub); [EC-R-05](../architecture/13-prof-edge-cases.md) (heap-size cap).
+
+**NFR-G-02 CPU overhead ceiling.** Default cap 5% steady-state CPU overhead on the target pod, observed via cgroup; emergency cap 10% (requires `force=true` + approved CHNG-XX proposal). Violation triggers cooperative cancel. Cross-link: [W-PROF-05](../architecture/11-prof-workflows.md#9-w-prof-05--guardrail-enforcement-cross-cutting-stub).
+
+**NFR-G-03 Per-pod cooldown.** Default 5 minutes between captures on any given pod, doubled to 10 minutes after an OOM-mid-capture (F7) on that pod. Cross-link: [W-PROF-05](../architecture/11-prof-workflows.md#9-w-prof-05--guardrail-enforcement-cross-cutting-stub); [EC-R-01](../architecture/13-prof-edge-cases.md).
+
+**NFR-G-04 Per-cluster concurrency cap.** MVP default = 5 concurrent captures per cluster; configurable per environment. Requests beyond the cap are rejected with `DENY: concurrency_cap`. Cross-link: [W-PROF-05](../architecture/11-prof-workflows.md#9-w-prof-05--guardrail-enforcement-cross-cutting-stub); [EC-R-02](../architecture/13-prof-edge-cases.md).
+
+**NFR-G-05 Tenant budget.** Per-tenant daily budget N captures/day; configurable. Exhaustion produces `DENY: budget_exceeded` and an audit-logged budget event. Cross-link: [W-PROF-05](../architecture/11-prof-workflows.md#9-w-prof-05--guardrail-enforcement-cross-cutting-stub); [EC-R-03](../architecture/13-prof-edge-cases.md).
+
+**NFR-G-06 Blast-radius rule.** Deny any capture against a pod that is the sole healthy replica of its Deployment/StatefulSet, unless `force=true` is set and an approved CHNG-XX proposal is referenced. Cross-link: [W-PROF-05](../architecture/11-prof-workflows.md#9-w-prof-05--guardrail-enforcement-cross-cutting-stub); [EC-R-04](../architecture/13-prof-edge-cases.md).
+
+**NFR-G-07 Kill-switch SLO.** Cooperative cancel of an in-flight capture must take effect within 2 s p95 of the kill signal (F5 path). Cross-link: [W-PROF-05](../architecture/11-prof-workflows.md#9-w-prof-05--guardrail-enforcement-cross-cutting-stub).
