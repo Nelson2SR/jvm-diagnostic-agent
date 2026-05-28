@@ -1,0 +1,16 @@
+%% D-07 — PROF-05 guardrail decision tree
+%% Embedded in: 11-prof-workflows.md §7, 02-non-functional-requirements.md
+flowchart TD
+    START([capture requested]) --> Q1{tenant budget<br/>available?}
+    Q1 -- no --> DENY1[DENY: budget exceeded] --> END_D([end])
+    Q1 -- yes --> Q2{pod cooldown<br/>elapsed?}
+    Q2 -- no --> DENY2[DENY: cooldown active] --> END_D
+    Q2 -- yes --> Q3{cluster concurrency<br/>&lt; cap?}
+    Q3 -- no --> DENY3[DENY: concurrency cap] --> END_D
+    Q3 -- yes --> Q4{sole healthy<br/>replica?}
+    Q4 -- yes --> Q5{force=true<br/>+ approved CHNG?}
+    Q5 -- no --> DENY4[DENY: blast radius] --> END_D
+    Q5 -- yes --> ALLOWF[ALLOW + WARN: force-override]
+    Q4 -- no --> ALLOW([ALLOW])
+    ALLOW --> END_A([end])
+    ALLOWF --> END_A

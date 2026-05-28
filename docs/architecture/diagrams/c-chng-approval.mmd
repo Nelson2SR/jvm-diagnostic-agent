@@ -1,0 +1,22 @@
+%% D-14 — C-CHNG proposal approval + SREM cross-check
+%% Embedded in: 12-aiops-integration-contracts.md §C-CHNG
+%% Q5: staging always requires approval (no env fast-path).
+%% Q9: auto-mutation deferred to post-MVP-Q3.
+sequenceDiagram
+    participant AH as JDPP Agent Harness
+    participant CHNG as CHNG-XX
+    participant APP as Approver (human)
+    participant SREM as SREM-XX
+    participant AL as Audit Log
+
+    Note over AH,CHNG: Q3+ flow only (auto-mutation).<br/>MVP/Q1/Q2: PROF-06 stops at FIX comment-only PR.
+    AH->>CHNG: submit Proposal (incident_id, change_kind, blast_radius, env)
+    CHNG->>APP: approval request (no env fast-path)
+    APP-->>CHNG: approved (proposal_id)
+    CHNG-->>AH: proposal_id (signed)
+    AH->>SREM: Op-5 mutation (proposal_id)
+    SREM->>CHNG: validate proposal_id (cross-check)
+    CHNG-->>SREM: valid
+    SREM-->>AH: exec_complete
+    SREM->>AL: chain (proposal_id, approver, signed_at)
+    AH->>AL: chain (incident_id ↔ proposal_id)

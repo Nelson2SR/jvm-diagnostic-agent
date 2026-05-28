@@ -1,0 +1,26 @@
+%% D-03 — W-PROF-01 capture orchestration (happy path)
+%% Embedded in: 11-prof-workflows.md §3
+sequenceDiagram
+    participant ORCH as ORCH-XX
+    participant API as JDPP API
+    participant INV as Investigation Svc
+    participant G as Guardrail (PROF-05)
+    participant SREM as SREM-XX
+    participant S3
+    participant SR as Skill Runner
+    participant AL as Audit Log
+
+    ORCH->>API: POST /investigations (incident_id, kind, pod_ref)
+    API->>INV: create(state=PENDING)
+    INV->>G: evaluate(budget, cooldown, blast_radius)
+    G-->>INV: ALLOW
+    INV->>SREM: exec_request (Op-1, stream_target_uri)
+    SREM->>S3: stream upload artifact
+    SREM-->>INV: exec_complete (artifact_uri)
+    INV->>INV: state=READY_FOR_ANALYSIS
+    INV->>SR: run_skills(artifact_uri)
+    SR->>S3: read artifact
+    SR-->>INV: Findings[]
+    INV->>AL: emit audit chain
+    INV-->>API: investigation_complete
+    API-->>ORCH: callback (findings_ref)

@@ -1,0 +1,37 @@
+%% D-10 — W-INC-01 composite incident investigation
+%% Embedded in: 11-prof-workflows.md §10
+%% Shows ORCH → JDPP → SREM → Skills → Agent → CODE → FIX → ORCH callback.
+%% RCA-XX optional entry per Q6 (allow but warn; delegation_depth tracked).
+sequenceDiagram
+    participant PD as PagerDuty
+    participant ORCH as ORCH-XX (n8n)
+    participant RCA as RCA-XX (optional)
+    participant JDPP as JDPP API
+    participant INV as Investigation Svc
+    participant SREM as SREM-XX
+    participant S3
+    participant SR as Skill Runner
+    participant AH as Agent Harness
+    participant CODE as CODE-XX
+    participant FIX as FIX-XX
+
+    PD->>ORCH: alert (high-mem)
+    ORCH->>JDPP: trigger (incident_id, delegation_depth=0)
+    Note over RCA,JDPP: alternate entry: RCA delegates<br/>→ delegation_depth=1, warn telemetry
+    RCA-->>JDPP: trigger (delegation_depth=1)
+
+    JDPP->>INV: create Investigation
+    INV->>SREM: exec_request (hprof capture)
+    SREM->>S3: upload artifact
+    SREM-->>INV: artifact_uri
+    INV->>SR: run HEAP-01..04 + HEAP-10 + GC-01..03
+    SR-->>INV: Findings[classloader_leak]
+    INV->>AH: Findings ready
+    AH->>CODE: locate_source(frames)
+    CODE-->>AH: source_refs
+    AH->>FIX: open comment-only PR
+    FIX-->>AH: pr_url
+    AH-->>INV: Proposal ready
+    INV-->>JDPP: investigation_complete
+    JDPP-->>ORCH: callback (findings_ref, pr_url)
+    ORCH-->>PD: enrich incident with summary

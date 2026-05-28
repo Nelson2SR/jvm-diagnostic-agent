@@ -1,0 +1,26 @@
+%% D-05 — W-PROF-03 heap analysis pipeline
+%% Embedded in: 11-prof-workflows.md §5
+sequenceDiagram
+    participant INV as Investigation Svc
+    participant SR as Skill Runner
+    participant MAT as MAT analyzer (embedded)
+    participant H1 as HEAP-01..04
+    participant H10 as HEAP-10 (dominator)
+    participant GC as GC-01..03
+    participant FS as Findings Store
+
+    INV->>SR: artifact ready (kind=hprof)
+    SR->>MAT: parse hprof → object graph
+    MAT-->>SR: dominator tree, retained sizes
+    par parallel HEAP skills
+        SR->>H1: analyze(graph)
+        H1-->>SR: Finding[classloader_leak / collection_growth / large_objects]?
+    and
+        SR->>H10: dominator analysis
+        H10-->>SR: Finding[top_retainers]
+    and
+        SR->>GC: parse GC logs (if attached)
+        GC-->>SR: Finding[gc_storm / allocation_rate / pause_outliers]?
+    end
+    SR->>FS: persist Findings
+    SR-->>INV: Findings[]

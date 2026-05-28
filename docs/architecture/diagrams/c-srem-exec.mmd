@@ -1,0 +1,21 @@
+%% D-12 — C-SREM Op-1 exec_request lifecycle
+%% Embedded in: 12-aiops-integration-contracts.md §C-SREM
+%% Q2: SREM-XX owns capture and uploads directly to S3; JDPP pulls.
+sequenceDiagram
+    participant JDPP as JDPP Investigation Svc
+    participant SREM as SREM-XX
+    participant POD as Target Pod (JVM)
+    participant S3 as S3 (stream_target_uri)
+    participant AL as Audit Log
+
+    JDPP->>SREM: Op-1 exec_request<br/>(kind, pod_ref, stream_target_uri,<br/>budget_token, incident_id)
+    SREM->>SREM: validate scope + budget
+    SREM->>POD: attach (jcmd / jfr / heap dump)
+    POD-->>SREM: artifact stream
+    SREM->>S3: PUT stream_target_uri (resumable)
+    S3-->>SREM: artifact_uri (etag, size)
+    SREM-->>JDPP: exec_complete (artifact_uri, truncated?, sha256)
+    JDPP->>S3: GET artifact_uri (read-only)
+    JDPP->>AL: chain (incident_id, srem_request_id, artifact_sha256)
+
+    Note over JDPP,SREM: Op-2 status (poll), Op-3 cancel,<br/>Op-4 stream-target failover,<br/>Op-5 mutation (requires CHNG proposal_id, Q5 — no env fast-path)

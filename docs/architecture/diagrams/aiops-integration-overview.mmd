@@ -1,0 +1,11 @@
+%% D-11 — JDPP ↔ AIOps sibling integrations
+%% Embedded in: 12-aiops-integration-contracts.md §3, 00-product-overview.md
+flowchart TB
+    ORCH[ORCH-XX<br/>workflow orchestrator] ---|C-ORCH| JDPP((JDPP))
+    SREM[SREM-XX<br/>sole executor] ---|C-SREM| JDPP
+    OBS[OBS-XX<br/>observability MCP] ---|C-OBS read-only| JDPP
+    RCA[RCA-XX<br/>RCA agent] ---|C-RCA| JDPP
+    CODE[CODE-XX<br/>code intel MCP] ---|C-CODE| JDPP
+    FIX[FIX-XX<br/>auto-fixer] ---|C-FIX| JDPP
+    CHNG[CHNG-XX<br/>change mgmt gate] ---|C-CHNG| JDPP
+    SOP[SOP-XX<br/>SOP knowledge base] ---|C-SOP| JDPP

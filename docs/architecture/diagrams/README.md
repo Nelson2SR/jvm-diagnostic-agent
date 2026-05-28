@@ -18,6 +18,21 @@ This directory contains the canonical diagrams for JDPP. Each diagram exists in 
 | `event-driven-architecture.mmd`            | Event flow: triggers → workflows → findings → reports.           |
 | `multi-cluster-architecture.mmd`           | Phase 3+ multi-cluster topology with regional worker pools.      |
 | `security-boundary.mmd`                    | Trust boundaries, authentication, authorization, egress control. |
+| `prof-module-architecture.mmd`             | D-01 — JDPP internal modules (API, INV, SR, AH, MCP, stores).    |
+| `prof-state-machine.mmd`                   | D-02 — Investigation state machine with F1..F9 failure transitions. |
+| `prof01-capture-sequence.mmd`              | D-03 — W-PROF-01 capture orchestration happy path.               |
+| `prof02-thread-analysis.mmd`               | D-04 — W-PROF-02 thread dump skill pipeline (THR-01..05).        |
+| `prof03-heap-analysis.mmd`                 | D-05 — W-PROF-03 heap analysis (HEAP + dominator + GC).          |
+| `prof04-flamegraph.mmd`                    | D-06 — W-PROF-04 flame graph / JFR / async-profiler analysis.    |
+| `prof05-guardrail.mmd`                     | D-07 — PROF-05 guardrail decision tree (budget/cooldown/blast).  |
+| `prof06-remediation.mmd`                   | D-08 — W-PROF-06 remediation proposal flow (Q9 comment-only PR). |
+| `prof07-archiving.mmd`                     | D-09 — W-PROF-07 SREM-owned artifact archiving + lifecycle.      |
+| `inc01-full-investigation.mmd`             | D-10 — W-INC-01 composite incident investigation end-to-end.     |
+| `aiops-integration-overview.mmd`           | D-11 — JDPP ↔ AIOps sibling adapters (8 contracts).              |
+| `c-srem-exec.mmd`                          | D-12 — C-SREM Op-1 exec_request lifecycle (Q2 SREM-owned).       |
+| `c-code-pr-flow.mmd`                       | D-13 — C-CODE frame→source→comment-only PR (Q4 tenant access).   |
+| `c-chng-approval.mmd`                      | D-14 — C-CHNG proposal approval + SREM cross-check (Q5 no fast-path). |
+| `findings-data-model.mmd`                  | D-15 — Finding envelope + EvidenceRef + payload types.           |
 
 ## Rendering Conventions
 

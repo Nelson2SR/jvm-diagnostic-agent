@@ -1,0 +1,35 @@
+%% D-04 — W-PROF-02 thread dump intelligence pipeline
+%% Embedded in: 11-prof-workflows.md §4
+sequenceDiagram
+    participant API as JDPP API
+    participant INV as Investigation Svc
+    participant SR as Skill Runner
+    participant THR1 as THR-01 (deadlock)
+    participant THR2 as THR-02 (pool exhaustion)
+    participant THR3 as THR-03 (lock contention)
+    participant THR4 as THR-04 (state distribution)
+    participant THR5 as THR-05 (blocking I/O)
+    participant FS as Findings Store
+    participant AL as Audit Log
+
+    API->>INV: artifact ready (kind=thread_dump)
+    INV->>SR: run skills (THR-01..THR-05)
+    par parallel skill execution
+        SR->>THR1: analyze(dump)
+        THR1-->>SR: Finding[deadlock]?
+    and
+        SR->>THR2: analyze(dump)
+        THR2-->>SR: Finding[pool_exhaustion]?
+    and
+        SR->>THR3: analyze(dump)
+        THR3-->>SR: Finding[lock_contention]?
+    and
+        SR->>THR4: analyze(dump)
+        THR4-->>SR: Finding[state_distribution]?
+    and
+        SR->>THR5: analyze(dump)
+        THR5-->>SR: Finding[blocking_io]?
+    end
+    SR->>FS: persist Findings (schema_version, evidence_refs)
+    SR-->>INV: Findings[]
+    INV->>AL: audit (skill_versions, fixture_corpus)

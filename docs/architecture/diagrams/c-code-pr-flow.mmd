@@ -1,0 +1,23 @@
+%% D-13 — C-CODE frame → source → comment-only PR
+%% Embedded in: 12-aiops-integration-contracts.md §C-CODE
+%% Q4: CODE-XX has tenant source access.
+%% Q9: PROF-06 produces comment-only PRs through MVP/Q1/Q2.
+sequenceDiagram
+    participant AH as JDPP Agent Harness
+    participant CODE as CODE-XX
+    participant REPO as Tenant Repo
+    participant FIX as FIX-XX
+
+    AH->>CODE: locate_source(frame[], tenant_id)
+    CODE->>REPO: resolve symbol → file:line
+    alt source available
+        REPO-->>CODE: source_ref[]
+        CODE-->>AH: source_ref[] (file, line, blame, lib_version)
+        AH->>AH: synthesize Proposal (code change suggestion)
+    else third-party / no source
+        REPO-->>CODE: not_found
+        CODE-->>AH: lib_only (group:artifact:version)
+        AH->>AH: synthesize Proposal (library upgrade)
+    end
+    AH->>FIX: open_pr (comment-only, proposal_payload)
+    FIX-->>AH: pr_url

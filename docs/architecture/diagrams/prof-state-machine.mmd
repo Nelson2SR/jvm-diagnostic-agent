@@ -1,0 +1,21 @@
+%% D-02 — Investigation state machine
+%% Embedded in: 11-prof-workflows.md §2.6
+stateDiagram-v2
+    [*] --> PENDING
+    PENDING --> CAPTURING : capture authorized
+    PENDING --> FAILED : F1 auth denied / F2 budget exceeded
+    CAPTURING --> READY_FOR_ANALYSIS : artifact uploaded
+    CAPTURING --> READY_FOR_ANALYSIS : F6 truncated (flag=truncated)
+    CAPTURING --> FAILED : F3 timeout / F7 OOMKilled / F4 SREM error
+    CAPTURING --> CANCELLED : F5 kill-switch
+    READY_FOR_ANALYSIS --> ANALYZING
+    ANALYZING --> FINDINGS_READY
+    ANALYZING --> FAILED : F8 skill crash
+    FINDINGS_READY --> PROPOSING : PROF-06 invoked
+    FINDINGS_READY --> COMPLETED : no proposal requested
+    PROPOSING --> PROPOSAL_READY
+    PROPOSING --> FAILED : F9 CODE/CHNG unreachable
+    PROPOSAL_READY --> COMPLETED
+    FAILED --> [*]
+    CANCELLED --> [*]
+    COMPLETED --> [*]

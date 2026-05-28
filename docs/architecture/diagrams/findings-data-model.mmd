@@ -1,0 +1,50 @@
+%% D-15 — Finding envelope + evidence + payload types
+%% Embedded in: 10-jvm-skills-catalog.md §2.2, 06-data-model-apis.md
+classDiagram
+    class Finding {
+        +string id
+        +string skill_id
+        +string skill_version
+        +int schema_version
+        +Severity severity
+        +Confidence confidence
+        +string[] quality_flag
+        +EvidenceRef[] evidence
+        +map payload
+    }
+    class EvidenceRef {
+        +string artifact_uri
+        +string locator
+        +string kind
+    }
+    class Severity {
+        <<enumeration>>
+        LOW
+        MEDIUM
+        HIGH
+        CRITICAL
+    }
+    class Confidence {
+        <<enumeration>>
+        LOW
+        MEDIUM
+        HIGH
+    }
+    class ThreadDeadlockPayload {
+        +string[] thread_ids
+        +string[] lock_cycle
+    }
+    class ClassloaderLeakPayload {
+        +string classloader_class
+        +int retained_bytes
+        +string[] dominator_path
+    }
+    class GcStormPayload {
+        +int pause_count
+        +int total_pause_ms
+        +string collector
+    }
+    Finding "1" --> "*" EvidenceRef
+    Finding <|-- ThreadDeadlockPayload
+    Finding <|-- ClassloaderLeakPayload
+    Finding <|-- GcStormPayload

@@ -1,0 +1,25 @@
+%% D-06 — W-PROF-04 flame graph / CPU profile analysis
+%% Embedded in: 11-prof-workflows.md §6
+sequenceDiagram
+    participant INV as Investigation Svc
+    participant SR as Skill Runner
+    participant JFR as JFR parser
+    participant AP as async-profiler parser
+    participant FLM as FLM-01..02
+    participant JS as JFR-01..03
+    participant FS as Findings Store
+
+    INV->>SR: artifact ready (kind=jfr | collapsed_stacks)
+    alt JFR artifact
+        SR->>JFR: parse events
+        JFR-->>SR: stack samples + JFR events
+        SR->>JS: analyze (allocation hot path / monitor wait / safepoint)
+        JS-->>SR: Finding[]?
+    else async-profiler artifact
+        SR->>AP: parse collapsed stacks
+        AP-->>SR: aggregated samples
+    end
+    SR->>FLM: analyze (hot frames, divergence, regression vs baseline)
+    FLM-->>SR: Finding[hot_path / regression]?
+    SR->>FS: persist Findings
+    SR-->>INV: Findings[]

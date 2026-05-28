@@ -1,0 +1,12 @@
+%% D-09 — W-PROF-07 artifact archiving + lifecycle
+%% Embedded in: 11-prof-workflows.md §9
+%% Q2: SREM-XX owns capture & S3 upload; JDPP pulls.
+flowchart LR
+    POD[Source pod] --> SREM[SREM-XX capture]
+    SREM -->|stream upload| HOT[(S3 hot tier)]
+    HOT -->|redaction policy| RED{contains PII?}
+    RED -- yes --> SCRUB[redact / drop fields] --> S3R[(S3 redacted hot)]
+    RED -- no --> S3R
+    S3R -->|TTL 30d| COLD[(S3 cold tier)]
+    COLD -->|TTL 365d| DEL([delete])
+    S3R -.->|read-only by artifact_uri| JDPP[JDPP Skill Runner]

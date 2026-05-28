@@ -1,0 +1,21 @@
+%% D-08 — W-PROF-06 remediation proposal flow
+%% Embedded in: 11-prof-workflows.md §8
+%% MVP/Q1/Q2: comment-only PR via FIX-XX (Q9 decision).
+%% Q3+: auto-mutation through CHNG-XX → SREM-XX (greyed in MVP).
+sequenceDiagram
+    participant INV as Investigation Svc
+    participant AH as Agent Harness
+    participant CODE as CODE-XX
+    participant FIX as FIX-XX
+    participant CHNG as CHNG-XX
+    participant SREM as SREM-XX
+
+    INV->>AH: Findings ready
+    AH->>CODE: locate_source (frame[], tenant scope)
+    CODE-->>AH: source_refs[] | no_source (→ library upgrade)
+    AH->>AH: synthesize Proposal (proposal-only)
+    AH->>FIX: open comment-only PR (MVP / Q1 / Q2)
+    FIX-->>AH: pr_url
+    Note over CHNG,SREM: post-MVP-Q3 only (auto-mutation)
+    AH-->>CHNG: submit Proposal (Q3+)
+    CHNG-->>SREM: exec Op-5 on approval (Q3+)

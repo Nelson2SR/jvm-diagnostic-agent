@@ -1,0 +1,15 @@
+%% D-01 — JDPP internal modules
+%% Embedded in: 02-component-responsibilities.md, 10-jvm-skills-catalog.md
+flowchart LR
+    API[API Gateway] --> INV[Investigation Service]
+    INV --> SR[Skill Runner]
+    SR -->|Findings| FS[(Findings Store)]
+    INV -->|Findings only| AH[Agent Harness]
+    AH --> MCP[MCP Tool Surface]
+    MCP --> SIB((Sibling Adapters<br/>ORCH / SREM / OBS / CODE<br/>FIX / CHNG / SOP / RCA))
+    AS[(Artifact Store)] -.->|read-only| SR
+    API -.-> AL[(Audit Log)]
+    INV -.-> AL
+    SR -.-> AL
+    AH -.-> AL
+    MCP -.-> AL
