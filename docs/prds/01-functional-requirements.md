@@ -1,6 +1,128 @@
+
 # PRD 01 — Functional Requirements
 
-This document enumerates the behaviors the JVM Diagnostics & Profiling Platform (JDPP) must support. Requirements are grouped by capability area and tagged with a stable identifier (FR-x.y) for traceability into design, tests, and acceptance criteria.
+## Additive Overlay: PROF-01..07 (AIOps-aligned)
+
+This section overlays the legacy FR-x.y structure with the new AIOps-aligned PROF-01..07 requirements, as specified in the 2026-05-28 refactor. All legacy FR-x.y content is preserved below for traceability.
+
+### 1. Overview & ID conventions
+
+- **PROF-XX**: Upstream AIOps requirements (primary IDs)
+- **FR-x.y**: Platform requirements (legacy, mapped in Appendix A)
+- **Traceability matrix**: PROF-XX ↔ FR-x.y ↔ acceptance test (see Appendix A)
+
+### 2. PROF-01 — Automated Profiler Orchestration
+**Intent:** Trigger async-profiler, jmap, jstack on K8s pods via SREM-XX. Implements AIOps PROF-01.
+**Scope:** In: JVM pods on supported clusters. Out: non-JVM, non-K8s targets.
+**Sub-requirements:**
+| ID | Requirement | Priority | Acceptance |
+|---|---|---|---|
+| PROF-01.a | Trigger async-profiler via SREM-XX | MUST | SREM-XX Op-1 contract, see [12-aiops-integration-contracts.md](../architecture/12-aiops-integration-contracts.md) |
+| PROF-01.b | Capture heap/thread/JFR artifacts | MUST | Artifact present in S3, manifest in Findings Store |
+| PROF-01.c | Guardrail enforcement | MUST | Denials logged, cooldowns applied, see [13-prof-edge-cases.md](../architecture/13-prof-edge-cases.md) EC-R-* |
+**Inputs/outputs:** Trigger: ORCH-XX; Artifacts: S3; Findings: none (capture-only). See [11-prof-workflows.md](../architecture/11-prof-workflows.md) §5.
+**Dependencies:** SREM-XX (C-SREM), Guardrail, Object Store.
+**Non-goals:** No direct pod exec; no auto-mutation.
+**Open questions:** None — see SPEC §7.2.
+
+### 3. PROF-02 — Thread Dump Intelligence
+**Intent:** Convert thread dumps into deterministic Findings (deadlocks, pool exhaustion, lock contention, state distribution). Implements AIOps PROF-02.
+**Scope:** In: HotSpot/OpenJ9 thread dumps, JFR thread events. Out: native traces.
+**Sub-requirements:**
+| ID | Requirement | Priority | Acceptance |
+|---|---|---|---|
+| PROF-02.a | Parse HotSpot thread dump | MUST | Round-trip parse, see [10-jvm-skills-catalog.md](../architecture/10-jvm-skills-catalog.md) THR-01 |
+| PROF-02.b | Detect deadlocks | MUST | 100% recall on fixture corpus |
+| PROF-02.c | Detect thread-pool exhaustion | MUST | Emits ThreadPoolExhaustion Finding |
+| PROF-02.d | Cluster BLOCKED threads | MUST | Stable cluster output |
+| PROF-02.e | Detect thread starvation | SHOULD | Multi-snapshot, explicit request |
+| PROF-02.f | Detect safepoint stall | SHOULD | |
+| PROF-02.g | Detect GC threads dominating | SHOULD | |
+| PROF-02.h | Detect parked/livelock | MAY | Post-MVP |
+| PROF-02.i | Emit summary string per Finding | MUST | ≤280 chars, deterministic |
+**Inputs/outputs:** Trigger: MCP tool; Inputs: artifact_id; Findings: Deadlock, ThreadPoolExhaustion, etc. See [11-prof-workflows.md](../architecture/11-prof-workflows.md) §6.
+**Dependencies:** THR-01..10 Skills, SREM-XX (for capture).
+**Non-goals:** No remediation; no capture trigger.
+**Open questions:** None — see SPEC §7.2.
+
+### 4. PROF-03 — Memory Leak Detection
+**Intent:** Analyze heap dumps for leaks, dominator trees, classloader leaks. Implements AIOps PROF-03.
+**Scope:** In: hprof files. Out: non-JVM heap formats.
+**Sub-requirements:** (see [10-jvm-skills-catalog.md](../architecture/10-jvm-skills-catalog.md) HEAP-01..10)
+**Inputs/outputs:** Trigger: artifact_id; Findings: ClassloaderLeak, UnboundedCollection, etc.
+**Dependencies:** MAT, HEAP Skills.
+**Non-goals:** No auto-remediation.
+**Open questions:** None — see SPEC §7.2.
+
+### 5. PROF-04 — Flame Graph Generation & Parsing
+**Intent:** Parse JFR/flamegraph artifacts, extract hot methods/packages. Implements AIOps PROF-04.
+**Scope:** In: JFR, collapsed stacks. Out: non-JVM profilers.
+**Sub-requirements:** (see [10-jvm-skills-catalog.md](../architecture/10-jvm-skills-catalog.md) FLM-01..04, JFR-01..06)
+**Inputs/outputs:** Trigger: artifact_id; Findings: HotMethod, HotPackage, etc.
+**Dependencies:** JFR parser, async-profiler, FLM/JFR Skills.
+**Non-goals:** No code patching.
+**Open questions:** None — see SPEC §7.2.
+
+### 6. PROF-05 — Profiling Safety Guardrails
+**Intent:** Enforce max duration, CPU overhead, cooldown, concurrency, blast-radius, tenant budget. Implements AIOps PROF-05.
+**Scope:** All profiling operations.
+**Sub-requirements:** See [02-non-functional-requirements.md](02-non-functional-requirements.md) NFR-G-01..07.
+**Inputs/outputs:** Guardrail decisions, denials, cooldowns.
+**Dependencies:** Guardrail module, SREM-XX.
+**Non-goals:** No auto-override without CHNG-XX approval.
+**Open questions:** None — see SPEC §7.2.
+
+### 7. PROF-06 — Automated Remediation Proposals
+**Intent:** Synthesize code/infrastructure proposals from Findings. Implements AIOps PROF-06.
+**Scope:** In: Findings. Out: comment-only PRs (MVP/Q1/Q2), auto-mutation (Q3+).
+**Sub-requirements:** See [11-prof-workflows.md](../architecture/11-prof-workflows.md) §10, [12-aiops-integration-contracts.md](../architecture/12-aiops-integration-contracts.md) C-CODE, C-FIX, C-CHNG.
+**Inputs/outputs:** Proposal objects, PR URLs.
+**Dependencies:** Agent Harness, CODE-XX, FIX-XX, CHNG-XX.
+**Non-goals:** No auto-merge through MVP/Q1/Q2.
+**Open questions:** None — see SPEC §7.2.
+
+### 8. PROF-07 — Diagnostic Artifact Archiving
+**Intent:** Stream and retain artifacts, apply redaction, enforce TTLs. Implements AIOps PROF-07.
+**Scope:** All artifacts.
+**Sub-requirements:** See [11-prof-workflows.md](../architecture/11-prof-workflows.md) §11, [13-prof-edge-cases.md](../architecture/13-prof-edge-cases.md) EC-A-*, EC-C-06.
+**Inputs/outputs:** S3 hot/cold tier, retention policy.
+**Dependencies:** SREM-XX, Object Store.
+**Non-goals:** No artifact mutation post-upload.
+**Open questions:** None — see SPEC §7.2.
+
+---
+
+# Appendix A — Traceability matrix (PROF-XX ↔ FR-x.y ↔ acceptance test)
+
+| PROF-XX | Legacy FR-x.y absorbed | Acceptance test ref |
+|---|---|---|
+| PROF-01 | FR-4.7, FR-5.1, FR-5.2 | tests/acceptance/prof01_* |
+| PROF-02 | FR-2.1, FR-6.2 | tests/acceptance/prof02_* |
+| PROF-03 | FR-2.2, FR-2.3 | tests/acceptance/prof03_* |
+| PROF-04 | FR-2.5, FR-2.6 | tests/acceptance/prof04_* |
+| PROF-05 | FR-3.4 (partial), FR-8.x (partial) | tests/acceptance/prof05_* |
+| PROF-06 | FR-7.x (partial) | tests/acceptance/prof06_* |
+| PROF-07 | FR-1.x (partial), FR-6.x (partial) | tests/acceptance/prof07_* |
+
+---
+
+# Appendix B — Glossary
+
+- **Agent harness**: Minimal scaffold around an LLM (loop + structured output parsing + tool dispatch). Not an agent framework.
+- **Agent framework**: Heavier libraries that own the loop (LangChain, LangGraph, etc). Distinct from agent harness.
+- **Workflow orchestrator**: Engine that runs multi-step flows (n8n, Temporal, Argo). Not an agent.
+- **MCP (Model Context Protocol)**: Protocol for typed, authorized, audited tool calls.
+- **Skill**: Deterministic analyzer that produces Findings (capitalized as platform concept).
+- **Finding**: Boundary object between deterministic and AI-driven layers (capitalized as platform concept).
+- **LLM gateway**: Provider-neutral service in front of LLM providers. Not "LLM proxy".
+- **Investigation**: The aggregate object representing a single incident analysis run.
+- **Proposal**: Structured output from PROF-06, representing a code or infra change suggestion.
+- **Evidence**: Deterministic, referenced data supporting a Finding.
+- **Guardrail**: Policy module enforcing safety constraints on profiling.
+
+---
+
+# Legacy FR-x.y content (for reference)
 
 ## 1. Ingestion & Artifact Management
 
