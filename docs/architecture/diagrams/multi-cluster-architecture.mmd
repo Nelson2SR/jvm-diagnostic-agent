@@ -9,7 +9,7 @@ flowchart TB
 
     subgraph H[Home Region — us-east-2]
         CP[Control Plane<br/>api-gateway · orchestrator<br/>agent-runtime · findings-store<br/>report-renderer · web-ui]:::cp
-        PG[(Postgres primary<br/>findings + audit)]:::sh
+        PG[(MySQL primary<br/>findings + audit + workflow_state)]:::sh
         OS[(OpenSearch)]:::sh
         TQH[Task Queues<br/>workflow + skill-* per region]:::sh
     end

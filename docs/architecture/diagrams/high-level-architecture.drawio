@@ -28,7 +28,7 @@
         </mxCell>
 
         <!-- Orchestrator -->
-        <mxCell id="orch" value="Orchestrator&#10;(Temporal workflows)" style="rounded=1;fillColor=#FEF7E0;strokeColor=#F9AB00;fontColor=#5F3700;whiteSpace=wrap;" vertex="1" parent="1">
+        <mxCell id="orch" value="Orchestrator&#10;(n8n workflows)" style="rounded=1;fillColor=#FEF7E0;strokeColor=#F9AB00;fontColor=#5F3700;whiteSpace=wrap;" vertex="1" parent="1">
           <mxGeometry x="640" y="300" width="360" height="60" as="geometry" />
         </mxCell>
 
@@ -90,7 +90,7 @@
         <mxCell id="st-lane" value="Storage" style="swimlane;horizontal=1;startSize=24;fillColor=#ECEFF1;strokeColor=#546E7A;fontColor=#263238;align=center;" vertex="1" parent="1">
           <mxGeometry x="40" y="620" width="1160" height="120" as="geometry" />
         </mxCell>
-        <mxCell id="st-pg" value="PostgreSQL — findings + audit" style="shape=cylinder3;fillColor=#FFFFFF;strokeColor=#546E7A;" vertex="1" parent="st-lane">
+        <mxCell id="st-pg" value="MySQL — findings + audit + workflow_state" style="shape=cylinder3;fillColor=#FFFFFF;strokeColor=#546E7A;" vertex="1" parent="st-lane">
           <mxGeometry x="40" y="40" width="320" height="60" as="geometry" />
         </mxCell>
         <mxCell id="st-os" value="OpenSearch — findings index" style="shape=cylinder3;fillColor=#FFFFFF;strokeColor=#546E7A;" vertex="1" parent="st-lane">

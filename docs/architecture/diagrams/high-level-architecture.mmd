@@ -17,7 +17,7 @@ flowchart TB
     end
 
     GW[API Gateway<br/>Envoy + OIDC + RBAC]
-    ORCH[Orchestrator<br/>Temporal Workflows]
+    ORCH[Orchestrator<br/>n8n Workflows]
 
     subgraph CP[Control Plane]
         AR[Agent Runtime<br/>LLM-driven planning + synthesis]
@@ -45,7 +45,7 @@ flowchart TB
     end
 
     subgraph ST[Storage]
-        PG[(PostgreSQL<br/>findings + audit)]
+        PG[(MySQL<br/>findings + audit + workflow_state)]
         OS[(OpenSearch<br/>findings index)]
         S3[(S3<br/>artifacts + reports)]
     end
@@ -64,7 +64,7 @@ flowchart TB
     FS --> PG
     FS --> OS
 
-    ORCH -->|Skill activities| SK
+    ORCH -->|Skill jobs via NATS| SK
     SK -->|Findings stream| FS
     SK -->|reads| S3
 

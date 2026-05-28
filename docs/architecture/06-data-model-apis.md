@@ -4,7 +4,7 @@ This document answers question 8 of the project requirement ("how should finding
 
 ## 1. The Finding Schema
 
-Findings are the platform's most important shared object. They are produced by Skills, consumed by the Agent and the report renderer, persisted in Postgres, indexed in OpenSearch, and referenced by hypotheses in audit logs.
+Findings are the platform's most important shared object. They are produced by Skills, consumed by the Agent and the report renderer, persisted in MySQL, indexed in OpenSearch, and referenced by hypotheses in audit logs.
 
 A Finding has the following shape (illustrative JSON, normative proto in `proto/findings/v1/finding.proto`):
 
@@ -70,7 +70,7 @@ service Skill {
 
 `Health` is used by Kubernetes probes and by the orchestrator to mark workers ready.
 
-Skills are *idempotent*: calling Execute twice with the same input yields the same Findings (same `finding_id`s). Skills *do not retain state across calls*. Skills run as Temporal workers and additionally expose the same gRPC interface for direct invocation (testing, replay).
+Skills are *idempotent*: calling Execute twice with the same input yields the same Findings (same `finding_id`s). Skills *do not retain state across calls*. Skills run as NATS JetStream consumers (one consumer per pool) and additionally expose the same gRPC interface for direct invocation (testing, replay).
 
 ### 3.1 Skill Manifest example
 
@@ -183,11 +183,13 @@ All APIs are gRPC + Connect-go (so the Web UI can call them directly without an 
 
 ## 7. Persistence
 
-Findings persist in Postgres (system of record). An outbox table feeds an OpenSearch index for full-text + structured query. The outbox dispatcher is its own small service for clean failure semantics.
+Findings persist in **MySQL 8.0+ (InnoDB)** as the system of record. Evidence payloads use MySQL `JSON` columns with generated columns + indexes on the few keys we filter on (`finding_kind`, `severity`, `confidence_band`); richer nested filtering is delegated to OpenSearch. An `outbox_events` table feeds the OpenSearch index for full-text + structured query, via a polling outbox dispatcher service (upgradeable to Debezium CDC over the MySQL binlog at higher throughput) for clean failure semantics.
 
-Reports persist as both their structured form (Postgres `reports` table) and their rendered artifacts (Markdown/HTML/PDF in S3 under a `jdpp-reports/` prefix, with signed URLs in the UI).
+Reports persist as both their structured form (MySQL `reports` table) and their rendered artifacts (Markdown/HTML/PDF in S3 under a `jdpp-reports/` prefix, with signed URLs in the UI).
 
-The audit log is a separate append-only Postgres table partitioned by tenant + month, replicated to durable cold storage per the tenant's compliance policy.
+The audit log is a separate append-only MySQL table partitioned by `(tenant_id, year_month)` using MySQL native partitioning, replicated to durable cold storage per the tenant's compliance policy.
+
+Workflow execution state for the n8n orchestrator (per-step inputs, outputs, idempotency keys, heartbeat offsets) lives in a `workflow_state` table in the same MySQL instance, scoped by `investigation_id` and `tenant_id`. This is the application-layer durability backbone described in `03-workflow-orchestration.md`.
 
 ## 8. Schema Evolution Rules
 

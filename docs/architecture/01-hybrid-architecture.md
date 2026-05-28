@@ -56,7 +56,7 @@ The hybrid design depends on three contracts being stable and well-defined.
 
 ## 5. How a Single Investigation Flows Across Layers
 
-A trigger lands at the API gateway, which authenticates and authorizes it. The orchestrator (Temporal) starts a workflow with a checkpointable activity per step. The first activity invokes the agent runtime with the trigger context.
+A trigger lands at the API gateway, which authenticates and authorizes it. The orchestrator (n8n) starts a workflow whose state is checkpointed at each step into the `workflow_state` table in MySQL. The first step invokes the agent runtime with the trigger context.
 
 The agent plans: it lists the artifacts in the S3 prefix (via the `s3` MCP tool), classifies them, and produces a Skill execution plan. The orchestrator dispatches Skill activities — one per analyzer — onto the appropriate worker pool. Skill workers stream artifacts from S3, run their deterministic analysis, and emit Findings into the findings store + return them to the orchestrator.
 

@@ -13,13 +13,13 @@ flowchart LR
 
         subgraph NS1[ns: jdpp-system]:::ns
             GW[api-gateway]:::cp
-            OR[orchestrator + temporal]:::cp
+            OR[orchestrator + n8n]:::cp
             AR[agent-runtime]:::cp
             LG[llm-gateway]:::cp
             FS[findings-store-svc]:::cp
             RR[report-renderer]:::cp
             UI[webui]:::cp
-            PG[(postgres)]:::cp
+            PG[(mysql)]:::cp
             OS[(opensearch)]:::cp
         end
 

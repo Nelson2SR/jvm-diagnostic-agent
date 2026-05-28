@@ -29,7 +29,7 @@ flowchart TB
         FS[findings-store-svc]:::trusted
         RR[report-renderer]:::trusted
         WP[Skill worker pools<br/>no internet egress<br/>except S3 VPC endpoint]:::trusted
-        PG[(postgres + audit log)]:::data
+        PG[(mysql + audit log + workflow_state)]:::data
         OS[(opensearch)]:::data
     end
 

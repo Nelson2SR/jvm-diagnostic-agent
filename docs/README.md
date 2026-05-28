@@ -24,7 +24,7 @@ If you are new to the project, read in this order:
 7. **`architecture/00-architecture-overview.md`** — the layered recommendation.
 8. **`architecture/01-hybrid-architecture.md`** — why hybrid (Agent + Skills + MCP).
 9. **`architecture/02-component-responsibilities.md`** — who owns what.
-10. **`architecture/03-workflow-orchestration.md`** — Temporal-based orchestration.
+10. **`architecture/03-workflow-orchestration.md`** — n8n-based orchestration with app-level durability.
 11. **`architecture/04-repository-structure.md`** — monorepo layout.
 12. **`architecture/05-technology-stack.md`** — stack choices + rationale.
 13. **`architecture/06-data-model-apis.md`** — Findings schema, Skill/MCP contracts, APIs.

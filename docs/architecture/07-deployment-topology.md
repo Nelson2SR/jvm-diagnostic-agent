@@ -11,9 +11,9 @@ JDPP runs as a **control plane** plus **regional/cluster-local worker pools** pl
    ┌──────────────────────────────────────────────────────┐
    │   Control Plane Namespace (jdpp-system)              │
    │   • api-gateway                                      │
-   │   • orchestrator (Temporal client + workflows)       │
-   │   • temporal-server (or Temporal Cloud)              │
-   │   • findings-store-svc (PG + outbox)                 │
+   │   • orchestrator (n8n + workflow_state resumer svc)  │
+   │   • n8n control nodes (corporate-shared or in-cluster)│
+   │   • findings-store-svc (MySQL + outbox)              │
    │   • opensearch                                       │
    │   • report-renderer                                  │
    │   • agent-runtime + llm-gateway                      │
@@ -40,9 +40,9 @@ JDPP runs as a **control plane** plus **regional/cluster-local worker pools** pl
 
 Three Kubernetes namespaces structure the deployment.
 
-`jdpp-system` houses the control plane: api-gateway, orchestrator, agent-runtime, llm-gateway, findings-store-svc, report-renderer, webui, plus the Temporal server and the OpenSearch cluster (or a managed equivalent).
+`jdpp-system` houses the control plane: api-gateway, orchestrator (n8n + workflow_state resumer), agent-runtime, llm-gateway, findings-store-svc, report-renderer, webui, plus the MySQL primary (or a managed equivalent) and the OpenSearch cluster. n8n itself may run as a shared corporate instance or in-cluster, depending on environment policy.
 
-`jdpp-workers` houses Skill worker pools. Each pool is its own Deployment with a distinct node selector and HPA. Network policies restrict ingress to the Temporal/NATS endpoints and S3 only.
+`jdpp-workers` houses Skill worker pools. Each pool is its own Deployment with a distinct node selector and HPA. Network policies restrict ingress to NATS endpoints and S3 only.
 
 `jdpp-mcp` houses MCP tool servers. Each tool is its own Deployment with its own ServiceAccount and credential set. Network policies allow egress only to the tool's specific upstream (k8s API, Prometheus, Slack, etc.).
 
@@ -66,13 +66,13 @@ Heap dump analysis is the platform's most operationally interesting load. The de
 
 **Pod sizing.** Heap-dump pods request `memory: 64Gi, cpu: 8` by default; scale up to `memory: 128Gi, cpu: 16` for >16 GB hprof files (sizing selected at workflow start based on object size from `s3.head`).
 
-**Pool sizing.** Warm minimum 2 pods per region; HPA target 70% pool utilization; max replicas bounded by node pool budget. A queue-depth-based HPA (KEDA on Temporal pending tasks) drives scale-up; CPU-based HPA is a backstop.
+**Pool sizing.** Warm minimum 2 pods per region; HPA target 70% pool utilization; max replicas bounded by node pool budget. A queue-depth-based HPA (KEDA on NATS JetStream consumer pending count) drives scale-up; CPU-based HPA is a backstop.
 
-**Concurrency control.** Each pod handles at most one heap-dump at a time (in-pod parallelism is reserved for the parsing work). The Temporal task queue's worker activity slots enforce this — `maxConcurrentActivityExecutionSize=1` per pod.
+**Concurrency control.** Each pod handles at most one heap-dump at a time (in-pod parallelism is reserved for the parsing work). The NATS consumer pull config enforces this — `MaxAckPending=1` per pod.
 
 **Tenant quota.** Per-tenant max concurrent heap-dumps default to 2. Configurable per-tenant in the admin API. Tenants above quota queue with a documented max-wait, then either degrade to sampled analysis (smaller subset of analyses, marked `sampled=true`) or reject with retry-after.
 
-**Failure handling.** Worker crash → Temporal retries the activity on a different pod, replaying from the last heartbeat segment. Out-of-memory in the segmented parser → the workflow drops to sampled mode and re-runs with reduced scope, producing a partial report flagged as such.
+**Failure handling.** Worker crash → the job is redelivered by NATS JetStream to a different pod, which reads the last heartbeat row from `workflow_state.skill_heartbeats` and resumes from that segment. Out-of-memory in the segmented parser → the workflow drops to sampled mode and re-runs with reduced scope, producing a partial report flagged as such.
 
 **Large heap (>32 GB) handling.** MVP rejects with a structured error. Phase 2 introduces a "sketch-only" Skill that produces approximate top-retainers via reservoir sampling, with explicit `approximate=true` on Findings.
 
@@ -82,19 +82,19 @@ The **cpu-light pool** scales aggressively (HPA on queue depth, low stabilizatio
 
 The **JFR pool** scales by queue depth + an I/O-bandwidth-aware HPA (custom metric). Pods are medium-sized (4 vCPU, 16 GB) and disk-cached for hot JFR files.
 
-The **control plane** scales independently per service. The orchestrator and agent-runtime are stateless; HPA on CPU. The findings-store-svc scales horizontally for read; Postgres handles writes with read replicas. The LLM gateway scales on request rate.
+The **control plane** scales independently per service. The orchestrator (n8n + workflow_state resumer) and agent-runtime are stateless; HPA on CPU. The findings-store-svc scales horizontally for read; MySQL handles writes with read replicas. The LLM gateway scales on request rate.
 
 ## 6. Multi-Cluster Topology (Phase 3)
 
-A single control plane in a "home region" brokers work across multiple clusters. The mechanism: the orchestrator dispatches Skill activities to per-cluster task queues. Each remote cluster runs its own worker pool registered against the central Temporal namespace via a regional gateway. NATS/Kafka mirroring keeps trigger ingestion regional.
+A single control plane in a "home region" brokers work across multiple clusters. The mechanism: the orchestrator dispatches Skill jobs to per-cluster NATS subjects. Each remote cluster runs its own worker pool subscribed to those subjects via a regional NATS leaf node. NATS/Kafka mirroring keeps trigger ingestion regional.
 
 Data residency is enforced by tenant configuration: a tenant's investigations are pinned to a region; the orchestrator refuses to dispatch Skills outside that region. Findings store and report storage have regional replicas; cross-region read is opt-in via an admin policy.
 
-Failover: control-plane home region failure triggers DNS-level failover to a warm standby control plane in a second region (Phase 3 SLO). Temporal's replication ensures workflow state is preserved.
+Failover: control-plane home region failure triggers DNS-level failover to a warm standby control plane in a second region (Phase 3 SLO). MySQL replication (semi-sync to a standby in the failover region) preserves workflow state in `workflow_state`; on failover, the workflow_state resumer re-triggers in-flight investigations from the last checkpoint.
 
 ## 7. Storage Topology
 
-Postgres runs as a managed RDS/Cloud SQL/AlloyDB instance per region (or on-prem Postgres for self-hosted), with read replicas for the findings-store-svc reads and the audit query path. OpenSearch runs as a managed cluster (Amazon OpenSearch / OpenSearch Service) sized for the indexing rate from the outbox dispatcher.
+MySQL runs as a managed Amazon RDS / Cloud SQL for MySQL / Aurora MySQL instance per region (or on-prem MySQL for self-hosted), with read replicas for the findings-store-svc reads and the audit query path. OpenSearch runs as a managed cluster (Amazon OpenSearch / OpenSearch Service) sized for the indexing rate from the outbox dispatcher.
 
 Rendered reports go to S3 under `s3://jdpp-reports/<tenant>/<year>/<investigation_id>/` with lifecycle policies to expire intermediate renders after 30 days while retaining the canonical Markdown indefinitely.
 
@@ -110,7 +110,7 @@ Egress: workers reach S3 via VPC endpoints (no internet egress). The llm-gateway
 
 A baseline MVP deployment for ~50 investigations/day looks like:
 
-Control plane: ~6 pods total, ~10 vCPU / 24 GB requested, plus a Postgres instance (~4 vCPU / 16 GB) and a 3-node OpenSearch cluster.
+Control plane: ~6 pods total, ~10 vCPU / 24 GB requested, plus a MySQL instance (~4 vCPU / 16 GB) and a 3-node OpenSearch cluster.
 
 CPU-light pool: HPA min 2 / max 20 pods, each 2 vCPU / 4 GB.
 

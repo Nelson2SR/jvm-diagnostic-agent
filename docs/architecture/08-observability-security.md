@@ -56,7 +56,7 @@ All credentials live in the platform's secret manager (cloud KMS / Vault). Exter
 The control plane lives behind the api-gateway; no other ingress. Worker pods have *no* internet egress except via the S3 VPC endpoint. MCP tool pods have egress only to their specific upstream, enforced by NetworkPolicy + egress NAT allowlists. The LLM gateway has egress only to allowlisted LLM-provider endpoints (per-tenant configurable).
 
 ### 2.6 Data Protection
-**At rest.** Postgres, OpenSearch, and S3 are encrypted at rest with customer-managed KMS keys (per-tenant where required). Rendered reports in S3 are encrypted with the same KMS key as the tenant's findings.
+**At rest.** MySQL (via InnoDB tablespace encryption or managed-service KMS integration), OpenSearch, and S3 are encrypted at rest with customer-managed KMS keys (per-tenant where required). Rendered reports in S3 are encrypted with the same KMS key as the tenant's findings.
 
 **In transit.** TLS 1.3 everywhere. Mesh mTLS between services. TLS to external providers (LLM, Slack, Jira).
 
@@ -86,7 +86,7 @@ Tools with `mutates_production=true` cannot be called without an `approval_token
 A tenant is the platform's primary isolation unit. Tenants typically correspond to business units, product lines, or — for SaaS deployments — customer organizations. Tenant identity flows through every request as a typed `tenant_id` in request metadata, validated at the gateway and re-validated at every persistence/MCP boundary.
 
 ### 3.2 Logical Isolation
-Findings, reports, audit records, and MCP credentials are scoped to a tenant. The findings-store-svc enforces tenant scope on every read; queries that omit a tenant filter are rejected. Postgres row-level security is enabled as a defense in depth. OpenSearch indexes are per-tenant; cross-tenant queries are impossible by construction.
+Findings, reports, audit records, and MCP credentials are scoped to a tenant. The findings-store-svc enforces tenant scope on every read; queries that omit a tenant filter are rejected. Because MySQL does not have native row-level security like Postgres, defense in depth is provided by (a) per-tenant database users that only have access through `WHERE tenant_id = …` views, and (b) integration tests that reject any query missing a tenant predicate. OpenSearch indexes are per-tenant; cross-tenant queries are impossible by construction.
 
 Worker pools are shared by default; the orchestrator partitions queues by tenant only when needed for quota management. Network policies prohibit Skill workers from reaching cross-tenant resources.
 

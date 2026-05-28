@@ -36,10 +36,10 @@ jdpp/
 │
 ├── apps/                         # deployable services
 │   ├── api-gateway/              # HTTP/gRPC entrypoint; OIDC; RBAC
-│   ├── orchestrator/             # Temporal workflows + activities glue
-│   ├── agent-runtime/            # LLM orchestrator; tool registry; reasoning loop
+│   ├── orchestrator/             # n8n workflow definitions + workflow_state resumer
+│   ├── agent-runtime/            # agent harness (loop + structured output parsing); MCP tool dispatch; LLM gateway client
 │   ├── report-renderer/          # MD/HTML/PDF render service
-│   ├── findings-store-svc/       # write/read API in front of Postgres + OpenSearch
+│   ├── findings-store-svc/       # write/read API in front of MySQL + OpenSearch
 │   └── webui/                    # React app for investigators / admins
 │
 ├── skills/                       # one folder per Skill, each independently deployable

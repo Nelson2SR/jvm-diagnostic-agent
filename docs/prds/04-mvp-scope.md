@@ -52,7 +52,7 @@ Multi-cluster operation; on-demand profiler capture; Jira integration; PDF repor
 ## 4. 12-Week Plan
 
 ### Weeks 1–2: Foundations
-Provision the control plane Kubernetes namespace, the queue backbone (NATS JetStream or Redis Streams — see `docs/architecture/05-technology-stack.md`), the findings store (Postgres + OpenSearch), and the artifact-metadata schema. Define the Skill contract (gRPC + protobuf) and the MCP tool contract. Wire OIDC + workload identity. Ship a "hello-world" Skill and a "hello-world" MCP tool end-to-end.
+Provision the control plane Kubernetes namespace, the queue backbone (NATS JetStream or Redis Streams — see `docs/architecture/05-technology-stack.md`), the findings store (MySQL 8.0+ + OpenSearch), the n8n orchestrator + `workflow_state` schema, and the artifact-metadata schema. Define the Skill contract (gRPC + protobuf) and the MCP tool contract. Wire OIDC + workload identity. Ship a "hello-world" Skill and a "hello-world" MCP tool end-to-end.
 
 ### Weeks 3–5: Skills v1
 Implement the thread dump, GC log, and JFR analyzers as Skills running in a worker pool. Ship a deterministic fixture suite per Skill. Validate normalized Finding payloads. Add the flamegraph collapsed-stack analyzer.

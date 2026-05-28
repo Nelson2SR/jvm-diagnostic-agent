@@ -16,7 +16,7 @@
         <mxCell id="ns1-gw" value="api-gateway" style="rounded=1;fillColor=#FFFFFF;strokeColor=#F9AB00;" vertex="1" parent="ns1">
           <mxGeometry x="20" y="40" width="180" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="ns1-or" value="orchestrator + temporal" style="rounded=1;fillColor=#FFFFFF;strokeColor=#F9AB00;" vertex="1" parent="ns1">
+        <mxCell id="ns1-or" value="orchestrator + n8n" style="rounded=1;fillColor=#FFFFFF;strokeColor=#F9AB00;" vertex="1" parent="ns1">
           <mxGeometry x="220" y="40" width="220" height="50" as="geometry" />
         </mxCell>
         <mxCell id="ns1-ar" value="agent-runtime" style="rounded=1;fillColor=#FFFFFF;strokeColor=#F9AB00;" vertex="1" parent="ns1">
@@ -34,7 +34,7 @@
         <mxCell id="ns1-ui" value="webui" style="rounded=1;fillColor=#FFFFFF;strokeColor=#F9AB00;" vertex="1" parent="ns1">
           <mxGeometry x="1300" y="40" width="160" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="ns1-pg" value="postgres" style="shape=cylinder3;fillColor=#FFFFFF;strokeColor=#546E7A;" vertex="1" parent="ns1">
+        <mxCell id="ns1-pg" value="mysql" style="shape=cylinder3;fillColor=#FFFFFF;strokeColor=#546E7A;" vertex="1" parent="ns1">
           <mxGeometry x="20" y="120" width="220" height="60" as="geometry" />
         </mxCell>
         <mxCell id="ns1-os" value="opensearch" style="shape=cylinder3;fillColor=#FFFFFF;strokeColor=#546E7A;" vertex="1" parent="ns1">

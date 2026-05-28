@@ -18,9 +18,9 @@ This document answers question 10 of the project requirement (major failure mode
 
 **Corrupt or truncated artifact.** The Skill emits a structured `analysis_unsupported` Finding with the truncation detail. Workflow continues; report flags partial coverage.
 
-**Heap-dump OOM during parsing.** Worker is killed by Kubernetes OOM. Temporal retries on a larger pod size (auto-upsize policy based on retry attempt). If retries exhaust the size ladder, the workflow downgrades to sampled-analysis mode and produces a partial report.
+**Heap-dump OOM during parsing.** Worker is killed by Kubernetes OOM. The job is redelivered by NATS JetStream, and the dispatcher's auto-upsize policy retries on a larger pod size based on retry attempt. If retries exhaust the size ladder, the workflow downgrades to sampled-analysis mode and produces a partial report.
 
-**Skill worker crash mid-stream.** Temporal heartbeats detect the failure; the activity retries on a different worker. Skills that support resume (heap-dump) use the heartbeat-attached resume offset; others retry from scratch.
+**Skill worker crash mid-stream.** The job lease times out and NATS JetStream redelivers to another worker; that worker reads the last entry in `workflow_state.skill_heartbeats` to detect the failure and resumes. Skills that support resume (heap-dump) use the recorded resume offset; others retry from scratch.
 
 **Skill produces non-deterministic output.** Deterministic-output tests in CI catch this on fixtures. In production, a hash mismatch on replay raises a `determinism-drift` alert. The platform team treats this as a Sev-2 platform issue; the offending Skill version is pinned out.
 
@@ -38,7 +38,7 @@ This document answers question 10 of the project requirement (major failure mode
 
 ### 1.4 Persistence & Storage
 
-**Postgres failover.** Findings-store-svc retries through the connection pool; brief unavailability surfaces as transient activity retries. Persistent unavailability stalls report rendering and admin operations; investigations queue up and resume on recovery.
+**MySQL failover.** Findings-store-svc retries through the connection pool; brief unavailability surfaces as transient step retries (n8n + worker idempotency keys make this safe). Persistent unavailability stalls report rendering and admin operations; investigations queue up and resume on recovery from the last `workflow_state` checkpoint.
 
 **OpenSearch indexing lag.** The outbox dispatcher buffers; search results lag persistence by seconds-to-minutes. The UI shows a "search-index lag" indicator if lag exceeds 30s.
 
@@ -48,9 +48,11 @@ This document answers question 10 of the project requirement (major failure mode
 
 ### 1.5 Orchestration / Queue
 
-**Temporal cluster unavailable.** API gateway returns 503 to new investigation submissions. In-flight investigations pause (workflow workers can't poll). On recovery, workflows resume from checkpoint with no loss.
+**n8n unavailable.** API gateway returns 503 to new investigation submissions. In-flight investigations pause where they are — Skill workers continue any already-dispatched jobs and write their results into MySQL. On n8n recovery, the workflow_state resumer sweeper re-triggers in-flight investigations from their last checkpoint with no loss.
 
-**NATS/Kafka unavailable.** New triggers queue at the gateway with a documented max-wait; over max-wait, the gateway rejects with a retry-after. Activities already in flight continue (Temporal task queues are independent of the trigger queue).
+**MySQL `workflow_state` unavailable.** Treated the same as MySQL failover above; n8n nodes that can't checkpoint fail closed and retry. We do not silently proceed without a checkpoint.
+
+**NATS/Kafka unavailable.** New triggers queue at the gateway with a documented max-wait; over max-wait, the gateway rejects with a retry-after. Skill jobs already accepted by a worker continue to completion (workers don't depend on NATS once they hold the job).
 
 **Queue backlog.** Capacity dashboards reveal it; HPA reacts. If backlog exceeds policy thresholds, the platform sheds load by failing new triggers with retry-after. Heap-dump backlog has its own threshold because cold-start is expensive.
 
@@ -74,7 +76,7 @@ We've seen agent frameworks expose dozens of tools to the LLM. Our agent's tool 
 This blurs orchestration into the Skill layer, ruins retry semantics, and makes capacity planning hard. The orchestrator owns Skill composition. Always.
 
 ### A4. "Store Findings in a single document store for flexibility."
-We lose transactional guarantees, audit integrity, and structured search. Postgres-of-record + OpenSearch-of-index is the right pattern.
+We lose transactional guarantees, audit integrity, and structured search. MySQL-of-record + OpenSearch-of-index is the right pattern.
 
 ### A5. "Bake credentials into Skill images."
 Skills don't need credentials (they only need S3 access via tenant-scoped workload identity). MCP tools need credentials and get them via short-TTL projection. Never bake.
@@ -98,14 +100,14 @@ Artifacts land in S3 (the customer-controlled boundary). The platform reads from
 Becomes a junk drawer with the wrong fan-in. Prefer many small purpose-built libs.
 
 ### A12. "Add a queue between every pair of components."
-Queues are not free. Use them at the boundaries that need them (trigger ingress, Temporal task queues). Direct gRPC for everything else inside the trust boundary.
+Queues are not free. Use them at the boundaries that need them (trigger ingress, Skill-pool NATS subjects). Direct gRPC/HTTP for everything else inside the trust boundary.
 
 ### A13. "Treat the agent like a customer-facing product."
 The agent is internal to the investigation flow. Conversational follow-up is bounded; we are not building a chatbot. The product is the **report**.
 
 ## 3. Operational Drills
 
-The platform team runs quarterly drills against the failure modes listed above. Drill set: kill the LLM provider for an hour; OOM a heap-dump worker mid-analysis; fail Temporal for 15 minutes; revoke an MCP tool credential; over-quota a tenant. Each drill has a runbook in `ops/runbooks/`. Each drill produces a pass/fail report against documented SLO impact.
+The platform team runs quarterly drills against the failure modes listed above. Drill set: kill the LLM provider for an hour; OOM a heap-dump worker mid-analysis; fail n8n for 15 minutes (and verify the workflow_state resumer recovers all in-flight investigations); revoke an MCP tool credential; over-quota a tenant. Each drill has a runbook in `ops/runbooks/`. Each drill produces a pass/fail report against documented SLO impact.
 
 ## 4. Residual Risks (acknowledged)
 

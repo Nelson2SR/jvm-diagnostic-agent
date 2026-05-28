@@ -91,7 +91,7 @@ The following table summarizes which layer owns which responsibility. It is the 
 | Render report (MD/HTML/PDF)                     | Report svc  | Templating; pulls Findings + Agent output |
 | Authentication of triggers                      | API gateway | OIDC, RBAC |
 | Authorization of tool calls                     | MCP boundary| Per-tool policy |
-| Workflow checkpointing & retry                  | Orchestrator| Temporal activities |
+| Workflow checkpointing & retry                  | Orchestrator| n8n steps + app-level `workflow_state` table (MySQL) |
 | Multi-tenant isolation                          | Cross-layer | Enforced at gateway + IAM + namespace |
 
 ## 8. When You Need a New Capability

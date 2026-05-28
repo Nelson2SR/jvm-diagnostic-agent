@@ -38,13 +38,14 @@ The platform is built around five principles. **Determinism by default**: any co
                                        │
                             ┌──────────▼─────────┐
                             │  Orchestrator      │   workflow engine
-                            │  (Temporal)        │   checkpointed, idempotent
+                            │  (n8n)             │   app-level checkpointing,
+                            │                    │   idempotent steps
                             └─┬───────┬────────┬─┘
                               │       │        │
                 ┌─────────────▼─┐   ┌─▼──────┐ ┌▼──────────────┐
                 │  Agent       │   │ Findings│ │  Report       │
                 │  Runtime     │◄──┤ Store   │ │  Renderer     │
-                │  (LLM)       │   │ (PG+OS) │ │  (MD/HTML/PDF)│
+                │  (LLM)       │   │(MySQL+OS)│ │  (MD/HTML/PDF)│
                 └─┬────────────┘   └─▲──────┘ └───────────────┘
                   │                  │
               ┌───▼─────┐         ┌──┴──────────────┐
