@@ -72,6 +72,14 @@ US-E3 — *Validate DLP redaction.* As Dana, I want a sample of findings to be t
 
 US-E4 — *Trigger tenant erasure.* As Dana, on a verified erasure request, I want to delete all findings, reports, and audit derivatives for a tenant within 30 days and receive a deletion attestation.
 
+### F. Cross-module (AIOps integration)
+
+**US-F1 — *SRE triggers JDPP through n8n on PagerDuty alert.*** *Exercises: PROF-01, PROF-02, PROF-03, PROF-06; workflow [W-INC-01](../architecture/11-prof-workflows.md#12-w-inc-01--composite-incident-investigation-stub).* As Priya (on-call SRE), when PagerDuty fires for a JVM-related alert, I want our n8n incident playbook to call the JDPP ORCH-XX webhook ([C-ORCH](../architecture/12-aiops-integration-contracts.md)) with the incident context, so that JDPP runs an end-to-end investigation (PROF-01 capture → PROF-02/03 analysis → PROF-06 proposal) and posts the resulting Findings + comment-only PR link into the incident Slack thread before I finish acknowledging the page.
+
+**US-F2 — *Developer consumes PROF-06 PR suggestion in code review.*** *Exercises: PROF-06; contracts [C-CODE](../architecture/12-aiops-integration-contracts.md) + [C-CHNG](../architecture/12-aiops-integration-contracts.md).* As Lin (application owner), when JDPP opens a comment-only PR derived from a Finding (e.g., a `classloader_leak` pointing at a specific frame), I want the PR body to include the originating Investigation ID, the Skill IDs that produced the Finding, the evidence locator (artifact URI + frame), and the CODE-XX `locate_source` output, so that I can validate the suggestion in normal code review without leaving GitHub. The PR is comment-only through MVP/Q1/Q2 (per SPEC Q9 decision); CHNG-XX submission and merge remain manual.
+
+**US-F3 — *Platform admin reviews PROF-05 denial logs.*** *Exercises: PROF-05; contract [C-CHNG](../architecture/12-aiops-integration-contracts.md) + audit path.* As Sam (platform engineer), I want a daily digest of every PROF-05 guardrail decision (ALLOW / DENY / WARN) — keyed by tenant, pod, and rule (NFR-G-01..07) — sourced from the audit log, with deep links into the originating Investigation, the CHNG-XX proposal that authorized any `force=true` override, and the SREM-XX exec record, so that I can answer "why was that capture denied / how was it approved?" without paging the on-call.
+
 ## 3. Anti-Stories (explicit non-goals)
 
 We do not want SREs to "chat with their heap dump" as an open conversation. The investigator must hit deterministic analyzers; the agent only orchestrates. We do not want the agent to take remediation actions without explicit human approval. We do not want raw artifact bytes flowing into LLM context. We do not want the platform to behave as a general APM dashboard — its job ends at producing a great forensic report.
