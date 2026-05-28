@@ -2,6 +2,19 @@
 
 This document describes how JDPP evolves from the 12-week MVP into an enterprise-scale platform. Phases are sized roughly by quarter and are designed to be independently shippable.
 
+## 0. Post-MVP Skill Catalog Rollout
+
+The MVP ships 19 Skills (see [04-mvp-scope.md §2](04-mvp-scope.md#2-in-scope-mvp--prof-anchored)). The remaining 13 Skills in the [JVM Skills catalog](../architecture/10-jvm-skills-catalog.md), plus three deferred capabilities and three "Future" themes, roll out as follows.
+
+| Quarter (post-MVP) | Skills added | Capabilities | Decision ref |
+|---|---|---|---|
+| **Q1 post-MVP** | [THR-06](../architecture/10-jvm-skills-catalog.md), THR-07, [HEAP-05](../architecture/10-jvm-skills-catalog.md), HEAP-06, HEAP-07, [JFR-04](../architecture/10-jvm-skills-catalog.md), JFR-06, [FLM-03](../architecture/10-jvm-skills-catalog.md), [GC-04](../architecture/10-jvm-skills-catalog.md), [XC-02](../architecture/10-jvm-skills-catalog.md) | Multi-artifact correlation (XC-02); extended thread, heap, JFR, flame-graph, and GC depth. | — |
+| **Q2 post-MVP** | [THR-08](../architecture/10-jvm-skills-catalog.md), THR-09, [HEAP-08](../architecture/10-jvm-skills-catalog.md), HEAP-09, [JFR-05](../architecture/10-jvm-skills-catalog.md), [FLM-04](../architecture/10-jvm-skills-catalog.md), [XC-03](../architecture/10-jvm-skills-catalog.md) | OpenJ9 javacore parser (PROF-02 extension); multi-cluster federation; advanced cross-artifact correlation (XC-03). | SPEC Q7 (OpenJ9) |
+| **Q3 post-MVP** | (no new Skills) | Auto-mutation form of PROF-06: comment-only PRs → CHNG-XX submission → SREM-XX exec, behind CHNG-XX policy gate. SOP-XX back-feed pipeline (Findings → runbook authoring). | SPEC Q9 (auto-mutation) |
+| **Future** | (catalog complete) | GraalVM native-image support; proactive (pre-incident) profiling; cross-tenant fleet anomaly detection. | — |
+
+The narrative phases below predate the catalog and remain the canonical scoping by theme; the catalog table above is the canonical mapping of Skill IDs to quarters. When the two disagree, the catalog table wins.
+
 ## Phase 2 — Operational Maturity (Q2, ~3 months post-MVP)
 
 Phase 2 focuses on the gaps that block broad adoption inside the company. We add scheduled health analysis (FR-5.3) so performance engineers get weekly digests across their fleets. We add Jira integration (FR-4.6) so RCAs flow into the existing ticketing workflow. We add PagerDuty / Opsgenie incident linkage so JDPP reports land directly in incident timelines. We add PDF reports (FR-7.1 fully). We implement free-form conversational follow-up (FR-3.5 fully) gated behind the same findings-only reasoning contract. We add the pattern library editor UI (FR-6.3) so Marcus can register patterns without a code change. We add flamegraph diffing against baselines (FR-2.5 extension). We harden chaos and SLO compliance: control plane availability 99.9%, monthly chaos drill cadence.
