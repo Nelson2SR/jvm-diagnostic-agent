@@ -20,6 +20,20 @@ The agent harness never sees raw artifact bytes — only Findings, the boundary 
 4. **Stable contracts, evolvable implementations** — each Skill is versioned (`skill_version`); the Finding envelope is versioned (`schema_version`).
 5. **Human-in-the-loop** — Skills produce evidence, never actions.
 
+### 1.2 Skill vs. Eclipse MAT (heap-Skill design note)
+
+Eclipse MAT already ships canned reports that cover the detection logic of most MVP heap Skills (see the MAT-coverage column in §4.2). HEAP-01..04 and HEAP-10 — five of the six MVP heap Skills — overlap fully with MAT's Dominator Tree, Leak Suspects, Class Loader Explorer, Collection Fill Ratio, Find Duplicate Strings, and Histogram reports. The Skill layer for those is therefore best read as **a thin adapter that invokes MAT and translates its output into the JDPP Finding envelope (§2.2)** — not as a net-new analyzer.
+
+We model these as Skills anyway (rather than calling MAT directly from the agent harness) for three reasons grounded in the architecture invariants of §1.1:
+
+1. **Stable contracts, evolvable implementations.** The Skill ID is the stable contract; MAT is one implementation. A future implementation can swap to a streaming hprof parser when MAT runs blow memory on large dumps (relevant once we relax the 32 GB MVP cap — NFR-G-01 / EC-R-05), or to an OpenJ9-aware parser when we add javacore support (Post-MVP-Q2, SPEC Q7), without rewriting the agent harness or breaking any downstream Finding consumer.
+2. **Findings-only invariant.** MAT's UI / report HTML / OQL result sets are not Findings — they contain raw evidence the agent must not see. The Skill is the boundary at which MAT output is normalized, evidence references are reduced to artifact URI + MAT object ID (no payloads), and FP guards (§2.4) are applied.
+3. **Reproducibility.** Skills pin `skill_version`; an underlying MAT version upgrade is a Skill-version bump (§2.1). MAT's own report version is not surfaced upstream.
+
+The partial-coverage Skills (HEAP-05..09) are where JDPP adds net-new detection logic: ThreadLocal leak walks `ThreadLocalMap$Entry` chains; DirectByteBuffer accumulation requires fusing the on-heap accumulator view with NMT data the hprof does not carry; etc. These are post-MVP precisely because they need bespoke logic on top of (or beyond) what MAT provides.
+
+The same wrapper-vs-contract framing applies to JFR Skills (`jfr-tools` / JMC libraries as the analogous engine) and to GC-log Skills (GCViewer / Censum). The catalog does not yet add an analogous "engine coverage" column for those categories — open work.
+
 Embedded modules diagram (`docs/architecture/diagrams/prof-module-architecture.mmd`, D-01):
 
 ```mermaid
@@ -209,18 +223,20 @@ References:         <JDK docs, JEPs, papers, JBS tickets>
 
 ### 4.2 Heap Skills
 
-| ID | Name | MVP | PROF | Severity ceiling | Status |
-|---|---|---|---|---|---|
-| HEAP-01 | Dominator-tree top retainers | MVP | PROF-03 | HIGH | stub |
-| HEAP-02 | Classloader leak (duplicate classloaders for same classes) | MVP | PROF-03 | HIGH | **worked** (§5) |
-| HEAP-03 | Unbounded collection (single instance >N elements) | MVP | PROF-03 | HIGH | stub |
-| HEAP-04 | Duplicate Strings / interning candidates | MVP | PROF-03 | MEDIUM | stub |
-| HEAP-05 | ThreadLocal leak | Post-MVP-Q1 | PROF-03 | HIGH | stub |
-| HEAP-06 | Listener / observer leak | Post-MVP-Q1 | PROF-03 | MEDIUM | stub |
-| HEAP-07 | DirectByteBuffer / off-heap accumulation | Post-MVP-Q1 | PROF-03 | HIGH | stub |
-| HEAP-08 | Finalizer queue backlog | Post-MVP-Q2 | PROF-03 | MEDIUM | stub |
-| HEAP-09 | Soft/weak-ref retention chains | Post-MVP-Q2 | PROF-03 | MEDIUM | stub |
-| HEAP-10 | Large primitive array hotspots | MVP | PROF-03 | MEDIUM | stub |
+The **MAT coverage** column records whether Eclipse MAT ships an out-of-the-box report that implements the Skill's detection logic. `full` = canned MAT report exists (Skill ≈ adapter that translates MAT output into a Finding); `partial` = MAT can answer it via OQL or manual queries but no canned report; `none` = outside MAT's scope. See §1.2 for the Skill-vs-MAT design note.
+
+| ID | Name | MVP | PROF | Severity ceiling | MAT coverage | Status |
+|---|---|---|---|---|---|---|
+| HEAP-01 | Dominator-tree top retainers | MVP | PROF-03 | HIGH | full (Dominator Tree) | stub |
+| HEAP-02 | Classloader leak (duplicate classloaders for same classes) | MVP | PROF-03 | HIGH | full (Leak Suspects + Class Loader Explorer) | **worked** (§5) |
+| HEAP-03 | Unbounded collection (single instance >N elements) | MVP | PROF-03 | HIGH | full (Java Basics → Collection Fill Ratio / Size) | stub |
+| HEAP-04 | Duplicate Strings / interning candidates | MVP | PROF-03 | MEDIUM | full (Find Duplicate Strings) | stub |
+| HEAP-05 | ThreadLocal leak | Post-MVP-Q1 | PROF-03 | HIGH | partial (OQL on `ThreadLocalMap$Entry` + Path-to-GC-Roots) | stub |
+| HEAP-06 | Listener / observer leak | Post-MVP-Q1 | PROF-03 | MEDIUM | partial (pattern-specific OQL; no canned report) | stub |
+| HEAP-07 | DirectByteBuffer / off-heap accumulation | Post-MVP-Q1 | PROF-03 | HIGH | partial (on-heap accumulator visible; real off-heap requires NMT, not hprof) | stub |
+| HEAP-08 | Finalizer queue backlog | Post-MVP-Q2 | PROF-03 | MEDIUM | partial ("Finalizer in Processing" query exists; known weak in MAT) | stub |
+| HEAP-09 | Soft/weak-ref retention chains | Post-MVP-Q2 | PROF-03 | MEDIUM | partial (refs visible; chain synthesis not canned) | stub |
+| HEAP-10 | Large primitive array hotspots | MVP | PROF-03 | MEDIUM | full (Histogram + Top Consumers) | stub |
 
 ### 4.3 JFR Skills
 
