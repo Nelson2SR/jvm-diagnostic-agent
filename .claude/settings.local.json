@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell($ecs = \\(Select-String -Path docs\\\\architecture\\\\13-prof-edge-cases.md -Pattern 'EC-[ACNGIRT]-\\\\d{2}' -AllMatches\\).Matches.Value | Sort-Object -Unique; \"Distinct EC IDs found: $\\($ecs.Count\\)\"; $byCat = $ecs | Group-Object { \\($_ -split '-'\\)[1] }; $byCat | ForEach-Object { \"  $\\($_.Name\\): $\\($_.Count\\)\" })",
+      "PowerShell(\"---\")"
+    ]
+  }
+}
